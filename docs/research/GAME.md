@@ -41,3 +41,8 @@ This spec records the observable behavior of https://study-chess-silk.vercel.app
 - Setup screen (before start): colour radio group `name=side` (`w`/`b`/`random`, labels White/Black/Random), strength radio group `name=level` (`hard`/`full`, labels Hard/Extra hard), checkbox checked by default "Ask me questions, and stop me when I make a mistake", submit button "Start playing".
 - Selected label style: `border-accent bg-accent font-semibold text-on-accent`; unselected: `border-line bg-surface hover:border-muted`; radio inputs are `sr-only` with `has-focus-visible:outline-*` on label.
 - After start: board with outside coordinates, player move → Stockfish reply, coach message with evaluation/explanation; state persists in `localStorage` key `studychess-play-v1`; sounds via Web Audio API.
+
+
+## Analysis study mode (`?view=analysis&ply=N`)
+
+The game header link opens an immersive study view (3-column workspace). Board controls update `ply` and URL; study modes `Read`, `Analyse`, `Guess White`, `Guess Black` sit above live Stockfish best moves; right rail shows winning-chance sparkline, key moments, clickable moves, review and plans. Verified at 1440 and 390 (no horizontal overflow; board 580px / 310px).

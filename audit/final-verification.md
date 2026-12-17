@@ -67,3 +67,9 @@
   - `/openings` 表单 GET 到 `/openings/line`；`?name=` 命中时客户端跳转 `/openings/<slug>`，未命中显示原站同款提示。
   - `/play` 设置页改用原站语义的 radio 控件（side=w/b/random、level=hard/full）与 `has-focus-visible` 样式。
 - 复测：`node scripts/visual-regression.mjs` → **26/26 checks within threshold**，全部同尺寸，最高原始像素差 0.20%。
+
+
+## 7. 分析模式（?view=analysis）新增
+
+- `/game/[id]?view=analysis&ply=N` 现渲染三栏沉浸式学习视图：左侧粘性棋盘（外部坐标、评估条、双方棋手/等级分、开始/后退/Next/翻转控制与局面评价）；中间 `Read / Analyse / Guess White / Guess Black` 标签、Stockfish MultiPV 最佳着法（含 Why?）、大师对局与计划；右侧胜率折线、关键时刻、可点击着法列表、赛后评估与计划。
+- 交互：Next/Back、键盘左右方向键、点击着法/关键时刻均更新局面与 URL `?ply=N`；`npm run build` 通过；移动端 390 无横向溢出（棋盘 310px）。标准页面 26 项像素回归复测仍为 **26/26 same-size**。

@@ -4,6 +4,7 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import Board from "@/components/Board";
+import AnalysisView from "@/components/AnalysisView";
 import { openingZh } from "@/lib/openings";
 import { playSound, soundForMove } from "@/lib/sound";
 import { useI18n } from "@/lib/i18n";
@@ -51,10 +52,19 @@ export default function GamePage() {
   const [coachLine, setCoachLine] = useState("");
   const engineRef = useRef<Stockfish | null>(null);
   const [scanEval, setScanEval] = useState<EngineEval | null>(null);
+  const [analysisView, setAnalysisView] = useState(false);
 
   useEffect(() => {
     fetch(`/api/game/${id}`).then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => setGame(d.game)).catch(() => setNotFound(true));
   }, [id]);
+
+  useEffect(() => {
+    const sp = new URLSearchParams(window.location.search);
+    if (sp.get("view") === "analysis") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setAnalysisView(true);
+    }
+  }, []);
 
   const replay = useMemo(() => {
     if (!game) return null;
@@ -310,6 +320,10 @@ export default function GamePage() {
     }
   };
 
+
+  if (analysisView) {
+    return <AnalysisView game={game} onCloseHref={`/game/${game.id}`} />;
+  }
 
   return (
     <main id="main" className="mx-auto max-w-[1440px] px-4 pt-6 pb-16 sm:px-6">

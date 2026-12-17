@@ -1,6 +1,6 @@
 # Visual regression report
 
-Generated: 2026-12-17T03:07:44.041Z
+Generated: 2026-12-17T03:33:12.559Z
 
 Threshold: 0.25% changed pixels (per screenshot; every pixel whose max channel difference is > 0 counts, no noise floor). Both the viewport screenshot and the full-page screenshot must be within threshold and have identical dimensions.
 
@@ -41,7 +41,7 @@ Note: the original site is captured from the audit baseline in audit/screenshots
 
 ## 差异逐项定位（严格原始像素差）
 
-脚本已取消 16/255 噪声门槛：任一通道有差异即计数；阈值收紧至 0.25%。26 项截图全部同尺寸，本次运行最高原始差异 0.20%（其余 0.00%–0.09%）。
+脚本已取消 16/255 噪声门槛：任一通道有差异即计数；阈值收紧至 0.25%。26 项截图全部同尺寸，本次运行最高原始差异 0.20%（其余 0.00%–0.16%）。
 
 | 页面/状态 | 本次原始像素差 | 定位 |
 |---|---|---|

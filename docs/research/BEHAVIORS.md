@@ -50,3 +50,14 @@
 - `/games` "Super grandmasters" tabs work and switch 5 datasets (60/60/60/60/18 rows).
 - `/openings` form submits GET to `/openings/line`; `name` redirects to `/openings/<slug>` when matched, otherwise shows the not-found message on `/openings/line`.
 - `/play` setup uses real radio inputs (side=w/b/random, level=hard/full) inside labels with `has-focus-visible` outline classes.
+
+
+## Analysis view (`/game/[id]?view=analysis&ply=N`)
+
+- Triggered by the standard game page link `Full analysis` / `Take me through this game` (query `view=analysis`). Header shows `White 0-1 Black` (last names), opening/event/date, and link back to `/game/[id]`.
+- Three-column workspace: sticky board on the left (outside coordinates, eval bar, top/bottom player names + ratings, Go-to-start / Back / Next / flip controls, position assessment); middle `.talk` study column; right aside with winning-chance sparkline, key moments, full move list, game summary, review table and plans.
+- Middle column mode tabs `Read | Analyse | Guess White | Guess Black`:
+  - Read: at ply 0 shows `Starting position` instructions; after moving shows move heading (`1. d4`, `12... c5`) based on the selected ply.
+  - Analyse: `Try your own move` instructions + live Stockfish MultiPV best-moves list (`Best` / `Just as good`, evaluation, SAN via chess.js, Why? toggle).
+  - Guess White / Guess Black: prompts the learner to find the best move for that side and reveals the engine answer.
+- `Next` / Back / arrow keys / clicking moves or key moments updates the position, board and URL `?view=analysis&ply=N`; mode switches and plan tabs update in place.

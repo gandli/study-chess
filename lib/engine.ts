@@ -62,6 +62,52 @@ export class Stockfish {
     });
   }
 
+
+  async evaluateLines(fen: string, depth = 9, multipv = 3): Promise<{ cp: number; mate: number | null; best: string | null; pv: string }[]> {
+    await this.ensure();
+    if (!this.worker || this.failed) return [];
+    const w = this.worker;
+    return new Promise((resolve) => {
+      const lines = new Map<number, { cp: number; mate: number | null; best: string | null; pv: string; depth: number }>();
+      const onLine = (line: string) => {
+        if (line.startsWith("info") && line.includes(" score ") && line.includes(" multipv ")) {
+          const pm = line.match(/ multipv (\d+)/);
+          const d = line.match(/depth (\d+)/);
+          const cpm = line.match(/score cp (-?\d+)/);
+          const mm = line.match(/score mate (-?\d+)/);
+          const pvm = line.match(/ pv (.+)$/);
+          if (!pm) return;
+          const k = Number(pm[1]);
+          const prev = lines.get(k);
+          const dep = d ? Number(d[1]) : 0;
+          if (prev && prev.depth > dep) return;
+          const pv = pvm ? pvm[1].trim().split(/\s+/) : [];
+          lines.set(k, {
+            cp: cpm ? Number(cpm[1]) : 0,
+            mate: mm ? Number(mm[1]) : null,
+            best: pv[0] || null,
+            pv: pv.slice(0, 4).join(" "),
+            depth: dep,
+          });
+        }
+        if (line.startsWith("bestmove")) {
+          this.listeners = this.listeners.filter((l) => l !== onLine);
+          w.postMessage("setoption name MultiPV value 1");
+          resolve([...lines.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => ({ cp: v.cp, mate: v.mate, best: v.best, pv: v.pv })));
+        }
+      };
+      this.listeners.push(onLine);
+      w.postMessage(`setoption name MultiPV value ${multipv}`);
+      w.postMessage(`position fen ${fen}`);
+      w.postMessage(`go depth ${depth}`);
+      setTimeout(() => {
+        this.listeners = this.listeners.filter((l) => l !== onLine);
+        w.postMessage("setoption name MultiPV value 1");
+        resolve([...lines.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => ({ cp: v.cp, mate: v.mate, best: v.best, pv: v.pv })));
+      }, 7000);
+    });
+  }
+
   async bestMove(fen: string, depth = 12): Promise<string | null> {
     const r = await this.evaluate(fen, depth);
     return r.best;
