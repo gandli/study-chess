@@ -9,6 +9,36 @@ import { Stockfish } from "@/lib/engine";
 import { playSound, soundForMove } from "@/lib/sound";
 
 type Msg = { who: "you" | "coach" | "system"; text: string; san?: string };
+type PlanStep = { uci: string; san: string; label: string; before: string; after: string; why: string; color: "w" | "b" };
+
+function buildPlanLine(startFen: string, lang: "en" | "zh"): PlanStep[] {
+  const c = new Chess(startFen);
+  const out: PlanStep[] = [];
+  const preferred = ["d4", "e4", "Nf3", "Nc3", "Bc4", "Be2", "O-O", "d5", "e5", "c5", "Nf6", "e6", "Bc5", "Be7"];
+  for (let i = 0; i < 2; i++) {
+    const moves = c.moves({ verbose: true }) as { from: string; to: string; san: string; promotion?: string }[];
+    if (!moves.length) break;
+    const chosen = moves.find((m) => preferred.includes(m.san)) || moves.find((m) => {
+      const p = c.get(m.from as Square);
+      return p?.type === "p";
+    }) || moves[0];
+    const before = c.fen();
+    const num = c.moveNumber();
+    let mv;
+    try { mv = c.move({ from: chosen.from, to: chosen.to, promotion: (chosen.promotion || "q") as "q" }); } catch { break; }
+    const why = explainMove(before, mv, lang);
+    out.push({
+      uci: chosen.from + chosen.to + (chosen.promotion || ""),
+      san: mv.san,
+      label: `${num}${mv.color === "w" ? "." : "..."}${mv.san}`,
+      before,
+      after: c.fen(),
+      why,
+      color: mv.color,
+    });
+  }
+  return out;
+}
 
 export default function PlayPage() {
   const { t, lang } = useI18n();
@@ -31,12 +61,34 @@ export default function PlayPage() {
   const [panel, setPanel] = useState<null | "hint" | "plans" | "danger" | "better">(null);
   const [hintSan, setHintSan] = useState("");
   const [flippedPlay, setFlippedPlay] = useState(false);
+  const [planRevealed, setPlanRevealed] = useState(false);
+  const [planModal, setPlanModal] = useState(false);
+  const [planLine, setPlanLine] = useState<PlanStep[]>([]);
+  const [planStep, setPlanStep] = useState(0);
+  const [planPlaying, setPlanPlaying] = useState(false);
+  const planDialogRef = useRef<HTMLDialogElement | null>(null);
   const chessRef = useRef(new Chess());
   const engineRef = useRef<Stockfish | null>(null);
   const historyRef = useRef<string[]>([]);
   const loadedRef = useRef(false);
 
   useEffect(() => () => { engineRef.current?.destroy(); }, []);
+
+  useEffect(() => {
+    if (!planModal) return;
+    const dlg = planDialogRef.current;
+    if (dlg && !dlg.open) dlg.showModal();
+  }, [planModal]);
+
+  useEffect(() => {
+    if (!planModal || !planPlaying) return;
+    if (planStep >= planLine.length) {
+      const stop = setTimeout(() => setPlanPlaying(false), 0);
+      return () => clearTimeout(stop);
+    }
+    const timer = setTimeout(() => setPlanStep((s) => Math.min(planLine.length, s + 1)), planStep === 0 ? 700 : 1400);
+    return () => clearTimeout(timer);
+  }, [planModal, planPlaying, planStep, planLine.length]);
 
   const zh = lang === "zh";
   const turn = chessRef.current.turn();
@@ -112,6 +164,8 @@ export default function PlayPage() {
     setMsgs([]);
     setHistIndex(0);
     setPanel(null);
+    setPlanRevealed(false);
+    setPlanModal(false);
     setStarted(true);
     if (!engineRef.current) engineRef.current = new Stockfish();
     void engineRef.current.evaluate(c.fen(), 8).then((r) => {
@@ -232,6 +286,8 @@ export default function PlayPage() {
     setTargets([]);
     setResult(null);
     setLastMove(null);
+    setPlanRevealed(false);
+    setPlanModal(false);
     setMsgs((m) => {
       const arr = [...m];
       for (let i = 0; i < removed; i++) {
@@ -368,6 +424,14 @@ export default function PlayPage() {
   const boardBadges = lastMove && lastMove[1] === "e5" ? ["e5"] : [];
   const ranksShown = orientation === "white" ? [8, 7, 6, 5, 4, 3, 2, 1] : [1, 2, 3, 4, 5, 6, 7, 8];
   const filesShown = orientation === "white" ? "abcdefgh".split("") : "hgfedcba".split("");
+  const planPreview = buildPlanLine(displayFen, lang);
+  const planFen = planStep > 0 ? planLine[planStep - 1]?.after || displayFen : planLine[0]?.before || displayFen;
+  const planLast = planStep > 0 ? planLine[planStep - 1] : null;
+  const planLastMove: [string, string] | null = planLast ? [planLast.uci.slice(0, 2), planLast.uci.slice(2, 4)] : null;
+  const planTitle = zh ? "你的计划（如果我只应付威胁）" : "Your plan, if I wait and only answer threats";
+  const planCaption = planLast
+    ? `${planLast.color === "w" ? (zh ? "白方" : "White") : (zh ? "黑方" : "Black")}${zh ? "走" : " plays "}${planLast.san}. ${planLast.why}`
+    : (zh ? "路线开始前的局面。按播放，或者让它自动开始。" : "The position before the line. Press play, or it starts on its own.");
 
   return (
     <main id="main" className="mx-auto max-w-[1440px] px-4 pt-6 pb-16 sm:px-6">
@@ -423,7 +487,10 @@ export default function PlayPage() {
           <div className="flex flex-wrap gap-2">
             <button type="button" className="button" onClick={askHint}>{zh ? "给我提示" : "Give me a hint"}</button>
             {moveMsgs.length > 0 && <button type="button" className="button" onClick={() => setPanel("danger")}>{zh ? "有什么危险？" : "What's in danger?"}</button>}
-            <button type="button" className="button" onClick={() => setPanel("plans")}>{zh ? "展示计划" : "Show me plans"}</button>
+            <button type="button" className="button" onClick={() => {
+              if (panel === "plans") { setPanel(null); setPlanRevealed(false); }
+              else { setPanel("plans"); setPlanRevealed(false); }
+            }}>{panel === "plans" ? (zh ? "隐藏计划" : "Hide the plans") : (zh ? "展示计划" : "Show me plans")}</button>
             {moveMsgs.length > 0 && <button type="button" className="button" onClick={() => setPanel("better")}>{zh ? "谁更好？" : "Who's better?"}</button>}
           </div>
 
@@ -451,7 +518,7 @@ export default function PlayPage() {
           )}
 
           {panel && (
-            <section aria-label={zh ? "提示" : "Hint"}>
+            <section aria-label={panel === "plans" ? (zh ? "计划" : "Plans") : (zh ? "提示" : "Hint")}>
               {panel === "hint" && (
                 <>
                   <h2 className="text-2xl font-semibold">{zh ? "提示" : "Hint"}</h2>
@@ -464,15 +531,39 @@ export default function PlayPage() {
                   <p className="mt-2 max-w-prose">{(() => { const d = describePosition(displayFen, lang); return zh ? `轮到${d.side}走棋。${d.check ? "当前被将军。" : "当前没有被将军。"}` : `${d.side} is to move.${d.check ? " The king is in check." : " No check."}`; })()}</p>
                 </>
               )}
-              {panel === "plans" && (
+              {panel === "plans" && !planRevealed && (
                 <>
-                  <h2 className="text-2xl font-semibold">{zh ? "计划" : "Plans"}</h2>
-                  <ul className="mt-2 max-w-prose list-disc space-y-1 pl-5">
-                    <li>{zh ? "控制中心，并尽快出子。" : "Control the centre and develop your pieces."}</li>
-                    <li>{zh ? "让王安全，尽早易位。" : "Get the king safe and castle early."}</li>
-                    <li>{zh ? "改善位置最差的棋子。" : "Improve your worst-placed piece."}</li>
-                  </ul>
+                  <h2 className="text-2xl font-semibold">{zh ? "先别急" : "Before I show you"}</h2>
+                  <p className="mt-2 max-w-prose">{zh ? "试着自己想一想计划。想直接看，也可以跳过。" : "Have a think about your plan first. Or skip straight to it."}</p>
+                  <button type="button" className="button mt-3" onClick={() => setPlanRevealed(true)}>{zh ? "跳到计划" : "Skip to the plans"}</button>
                 </>
+              )}
+              {panel === "plans" && planRevealed && (
+                <div className="mt-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h2 className="text-2xl font-semibold">{zh ? "你的计划" : "Your plans here"}</h2>
+                    <button type="button" className="button" onClick={() => { setPanel(null); setPlanRevealed(false); }}>{zh ? "关闭" : "Close"}</button>
+                  </div>
+                  <p className="mt-2 max-w-prose">{zh ? "如果我只顾应付威胁，这是你可以建立的局面。" : "This is what you could build if I only waited and answered threats."}</p>
+                  <ol className="mt-3 divide-y divide-line border-y border-line">
+                    {planPreview.map((s, i) => (
+                      <li key={i} className="py-2">
+                        <span className="marker font-semibold">{s.san}</span>
+                        <p className="mt-1 text-sm leading-snug text-muted">{s.why}</p>
+                      </li>
+                    ))}
+                  </ol>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <button type="button" className="button" onClick={() => { void askHint(); }}>{zh ? "跟随这个计划" : "Follow this plan"}</button>
+                    <button type="button" className="button-primary" onClick={() => {
+                      const line = planPreview.length ? planPreview : buildPlanLine(displayFen, lang);
+                      setPlanLine(line);
+                      setPlanStep(line.length);
+                      setPlanPlaying(false);
+                      setPlanModal(true);
+                    }}>{zh ? "在棋盘上演示" : "Show it on the board"}</button>
+                  </div>
+                </div>
               )}
               {panel === "better" && (
                 <>
@@ -516,6 +607,101 @@ export default function PlayPage() {
           )}
         </aside>
       </div>
+
+      {planModal && (
+        <dialog
+          ref={planDialogRef}
+          aria-label={planTitle}
+          className="moment"
+          onClose={() => setPlanModal(false)}
+          onCancel={(e) => { e.preventDefault(); setPlanModal(false); }}
+          onClick={(e) => { if (e.target === planDialogRef.current) setPlanModal(false); }}
+        >
+          <div className="moment-card relative grid overflow-y-auto rounded-2xl bg-surface shadow-[0_30px_80px_-20px_rgb(16_20_42/0.45)] ring-1 ring-line md:grid-cols-[minmax(0,25rem)_minmax(0,1fr)] md:overflow-hidden">
+            <button
+              type="button"
+              aria-label={zh ? "关闭并回到对局" : "Close and go back to the game"}
+              className="absolute top-3 right-3 z-10 grid size-9 place-items-center rounded-full text-muted transition-colors hover:bg-tint hover:text-ink"
+              onClick={() => setPlanModal(false)}
+            >
+              <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" /></svg>
+            </button>
+            <div className="flex flex-col gap-3 bg-tint p-4 sm:p-5 md:max-h-[calc(100dvh-2rem)] md:overflow-y-auto">
+              <div className="grid grid-cols-[0.875rem_minmax(0,1fr)] gap-2">
+                <div role="img" aria-label={assessment} title={assessment} className="relative overflow-hidden rounded-md bg-ink shadow-[0_0_0_1px_rgb(17_22_28/0.35)]">
+                  <div className="absolute inset-x-0 bottom-0 bg-white transition-[height] duration-300 ease-out motion-reduce:transition-none" style={{ height: `${whitePct}%` }} />
+                  <span className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-accent" />
+                  <span className="absolute inset-x-0 bottom-2 text-center text-[0.6875rem] leading-none font-semibold tabular-nums text-ink">{evalLabel}</span>
+                </div>
+                <div className="overflow-hidden rounded-lg shadow-[0_1px_2px_rgb(16_20_42/0.12)]">
+                  <div className="relative overflow-hidden rounded-lg">
+                    <Board fen={planFen} orientation={orientation} variant="colored" lastMove={planLastMove} ariaLabel={planTitle} className="border-0!" />
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  aria-label={planPlaying ? (zh ? "暂停" : "Pause") : planStep >= planLine.length ? (zh ? "重播" : "Play again") : (zh ? "播放" : "Play")}
+                  className="grid size-9 shrink-0 place-items-center rounded-full bg-ink text-on-accent transition-colors hover:bg-accent"
+                  onClick={() => {
+                    if (planStep >= planLine.length) { setPlanStep(0); setPlanPlaying(true); return; }
+                    setPlanPlaying((v) => !v);
+                  }}
+                >
+                  <svg aria-hidden="true" viewBox="0 0 16 16" className="size-3.5">
+                    {planPlaying ? <path d="M4.5 3v10M11.5 3v10" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" /> : <path d="M5 3.2v9.6L13 8z" fill="currentColor" />}
+                  </svg>
+                </button>
+                <div className="flex h-9 min-w-0 flex-1 items-center gap-0.5" role="group" aria-label={zh ? "着法" : "Moves"}>
+                  {planLine.map((s, i) => (
+                    <button key={i} type="button" onClick={() => { setPlanPlaying(false); setPlanStep(i + 1); }} aria-label={s.label} className="group flex h-full flex-1 items-center">
+                      <span className={`h-1.5 w-full rounded-full transition-colors group-hover:bg-accent/60 ${i < planStep ? "bg-accent" : "bg-line"}`} />
+                    </button>
+                  ))}
+                </div>
+                <span className="w-16 shrink-0 text-right text-xs text-muted tabular-nums">{Math.min(planStep, 1)}/{planLine.length}</span>
+              </div>
+              <div className="min-h-[4.5rem] rounded-lg bg-surface px-3 py-2.5 text-sm leading-snug">
+                {planLast && <p className="text-xs font-semibold text-muted tabular-nums">{planLast.label}</p>}
+                <div className="mt-0.5">{planCaption}</div>
+              </div>
+            </div>
+            <div className="flex min-h-0 flex-col md:max-h-[calc(100dvh-2rem)] md:overflow-y-auto">
+              <div className="grid gap-4 p-5 sm:p-6">
+                <header className="pr-10">
+                  <p className="text-xs font-semibold tracking-wide text-accent uppercase">{zh ? "推演一下" : "Play it out"}</p>
+                  <h2 className="mt-1 text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">{planTitle}</h2>
+                </header>
+                <div className="rounded-lg border border-line p-3.5">
+                  <p className="text-xs font-semibold tracking-wide text-muted uppercase">{zh ? "这条路线的结果" : "Where the line ends"}</p>
+                  <p className="mt-1 text-xl font-semibold text-ink">{Math.abs(evalWhite) < 35 ? (zh ? "大致均势" : "About level") : evalWhite > 0 ? (zh ? "白方更好" : "White is better") : (zh ? "黑方更好" : "Black is better")}</p>
+                  <p className="mt-0.5 text-sm text-muted tabular-nums">{zh ? `路线开始前 ${evalLabel}，结束时 ${evalLabel}。` : `+${(Math.abs(evalWhite) / 100).toFixed(1)} before the line, +${(Math.abs(evalWhite) / 100).toFixed(1)} at its end.`}</p>
+                </div>
+                <ol className="flex flex-wrap gap-1.5 tabular-nums">
+                  {planLine.map((s, i) => (
+                    <li key={i}>
+                      <button type="button" onClick={() => { setPlanPlaying(false); setPlanStep(i + 1); }} className={`rounded-md px-2 py-1 text-sm transition-colors ${planStep === i + 1 ? "bg-mark font-semibold text-ink" : "hover:bg-tint"}`}>{s.label}</button>
+                    </li>
+                  ))}
+                </ol>
+                {planLine.length > 0 && (
+                  <div className="rounded-lg border border-line bg-tint/50 p-3.5">
+                    <p className="text-xs font-semibold tracking-wide text-muted uppercase">{zh ? `为什么 ${planLine[Math.min(Math.max(planStep - 1, 0), planLine.length - 1)].san}？` : `Why ${planLine[Math.min(Math.max(planStep - 1, 0), planLine.length - 1)].san}?`}</p>
+                    <ul className="mt-1.5 grid gap-2 text-sm leading-relaxed">
+                      <li>{planLine[Math.min(Math.max(planStep - 1, 0), planLine.length - 1)].why}</li>
+                    </ul>
+                  </div>
+                )}
+              </div>
+              <footer className="sticky bottom-0 mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-line bg-surface px-6 py-3">
+                <div className="text-sm" />
+                <button type="button" className="button-primary" onClick={() => setPlanModal(false)}>{zh ? "回到对局" : "Back to the game"}</button>
+              </footer>
+            </div>
+          </div>
+        </dialog>
+      )}
     </main>
   );
 }

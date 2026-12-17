@@ -1,0 +1,75 @@
+{
+  "url": "https://study-chess-silk.vercel.app/",
+  "captured_at": "2026-12-17T12:59:00+08:00",
+  "method": "Firecrawl CLI v1.30.0 (unauthenticated scrape: branding/markdown/links) + curl HTML/CSS + agent-browser DOM/computed-style probes",
+  "firecrawl_cli_available": true,
+  "viewport": [
+    1440,
+    900
+  ],
+  "screenshots": {
+    "home_1440": ".firecrawl/design-reference.png",
+    "games_1440": ".firecrawl/games-reference.png",
+    "openings_390": ".firecrawl/openings-mobile-reference.png",
+    "baseline_dir": "audit/screenshots/original/",
+    "design_references_dir": "docs/design-references/"
+  },
+  "raw_sources": {
+    "home_html": ".firecrawl/home.html",
+    "site_css": ".firecrawl/site.css",
+    "design_probe": ".firecrawl/home_design.json",
+    "route_design": ".firecrawl/*_design.json",
+    "component_probe": ".firecrawl/comp_*.json",
+    "firecrawl_scrapes": ".firecrawl/{home,games,openings,play,game,analysis}_firecrawl.json"
+  },
+  "output": "DESIGN.md",
+  "branding_fields": {
+    "available": true,
+    "source": ".firecrawl/home_firecrawl.json/branding",
+    "note": "Captured via Firecrawl CLI; typography/borderRadius fields are approximate model estimates and disagree with site.css/getComputedStyle (e.g. body 56px, radius 0px). Use CSS/DOM values in DESIGN.md as authoritative."
+  },
+  "images": {
+    "raster_images": 0,
+    "inline_svg_home": 158,
+    "note": "All visual assets are inline SVG (pieces, icons) and CSS gradients/shadows; no external image URLs in CSS."
+  },
+  "firecrawl_cli": {
+    "command": "/opt/homebrew/bin/firecrawl",
+    "version": "1.30.0",
+    "auth": "not logged in; anonymous scrape worked",
+    "routes": [
+      "home",
+      "games",
+      "openings",
+      "play",
+      "game",
+      "analysis"
+    ],
+    "formats": [
+      "branding",
+      "markdown",
+      "links"
+    ]
+  },
+  "modal": {
+    "selector": "dialog.moment > .moment-card",
+    "trigger": "/play -> Show me plans -> Skip to the plans -> Show it on the board",
+    "desktop_rect": [
+      176,
+      192.75,
+      1088,
+      514.5
+    ],
+    "mobile_rect": [
+      12,
+      16,
+      366,
+      812
+    ],
+    "backdrop": "blur(10px) saturate(1.15); rgb(16 20 42 / 0.30)",
+    "animations": [
+      "moment-in .26s cubic-bezier(.2,.8,.2,1)",
+      "moment-fade .2s ease-out"
+    ]
+  }
+}

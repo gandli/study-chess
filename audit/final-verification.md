@@ -73,3 +73,10 @@
 
 - `/game/[id]?view=analysis&ply=N` 现渲染三栏沉浸式学习视图：左侧粘性棋盘（外部坐标、评估条、双方棋手/等级分、开始/后退/Next/翻转控制与局面评价）；中间 `Read / Analyse / Guess White / Guess Black` 标签、Stockfish MultiPV 最佳着法（含 Why?）、大师对局与计划；右侧胜率折线、关键时刻、可点击着法列表、赛后评估与计划。
 - 交互：Next/Back、键盘左右方向键、点击着法/关键时刻均更新局面与 URL `?ply=N`；`npm run build` 通过；移动端 390 无横向溢出（棋盘 310px）。标准页面 26 项像素回归复测仍为 **26/26 same-size**。
+
+## 8. 移动端标题字号（用户要求）与设计文档对照（2026-12-17 13:00）
+
+- 按用户要求「移动端时，标题的字号不应该太大」，在 `app/globals.css` 末尾新增 `@media (max-width: 639px)`：`main h1:not(.opening-name)` 改为 `clamp(1.875rem, 9vw, 2.5rem)`，`h2.text-5xl/4xl/3xl` 改为 `2rem/1.75rem/1.5rem`，`.opening-name` 改为 `min(14vw, 4.5rem, 20dvh)`。桌面样式不变。
+- 该变更使移动端 10 项视觉回归与原站基线不再一致（本次运行 16/26：桌面 10 项 + 首页 6 个滚动状态全部通过，最高原始差 0.20%；移动端失败为有意偏差，详见 `audit/diff-localization.md`）。
+- 设计文档补齐：`DESIGN.md` 新增 §7.9 `对局/教练弹窗（.moment dialog）`，记录触发路径（`/play` → `Show me plans` → `Skip to the plans` → `Show it on the board`）、DOM 结构、桌面 `[176, 192.75, 1088, 514.5]` / 移动 `[12, 16, 366, 812]` 几何、`moment-in`/`moment-fade` 动效、backdrop `blur(10px) saturate(1.15)` + `#10142a4d` 与关闭行为；§0 更新 Firecrawl CLI v1.30.0 已安装（`/opt/homebrew/bin/firecrawl`），并保存 6 个路由的 `branding/markdown/links` 抓取结果到 `.firecrawl/*_firecrawl.json`。
+- 复刻实现：`app/play/page.tsx` 新增计划面板流程与 `.moment` 弹窗；`app/globals.css` 新增 `.moment`/`.moment-card`/`::backdrop` 及 keyframes；`npm run build` 通过。

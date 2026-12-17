@@ -400,3 +400,37 @@
     font-size: min(14vw, 4.5rem, 20dvh);
   }
 }
+
+/* Dialog used by the “play it out” plan viewer */
+.moment {
+  background: transparent;
+  border: 0;
+  width: min(68rem, 100vw - 1.5rem);
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 0;
+  overflow: visible;
+}
+.moment > .moment-card {
+  max-height: calc(100dvh - 2rem);
+  animation: 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both moment-in;
+}
+.moment::backdrop {
+  -webkit-backdrop-filter: blur(10px) saturate(1.15);
+  backdrop-filter: blur(10px) saturate(1.15);
+  background: #10142a4d;
+  animation: 0.2s ease-out both moment-fade;
+}
+@keyframes moment-in {
+  0% { opacity: 0; transform: translateY(10px) scale(0.98); }
+}
+@keyframes moment-fade {
+  0% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .moment > .moment-card,
+  .moment::backdrop {
+    animation: none;
+  }
+}
