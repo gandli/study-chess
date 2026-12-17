@@ -1,6 +1,6 @@
 {
  "url": "/play",
- "h": 1923,
+ "h": 1398,
  "sw": 1440,
  "heading": "Your game against the coach",
  "status": "Your turn. You're White.",
@@ -19,12 +19,25 @@
   "Close",
   "Follow this plan",
   "Show it on the board",
-  "Follow this plan",
-  "Show it on the board",
   "e4",
-  "e5"
+  "e5",
+  "Close and go back to the game",
+  "Play again",
+  "1. Nf3",
+  "2.Nf3",
+  "Back to the game"
  ],
- "talk": "Another hint\nWhat's in danger?\nHide the plans\nWho's better?\nYour plans here\nClose\n\nThis is what you could build if I only waited and answered threats.\n\nWin my pawn on e5\nNf3\nIt attacks my pawn on e5.\nNxe5\nIt wins my pawn.\n\nNothing defends my pawn on e5. Look for pieces and pawns without a defender first. They're the easiest to win.\n\nI won't just wait, though. I'd answer Nf3 with Nc6. Your plan still works after that.\n\nIt starts with one of the best moves here\n\nFollow this plan\nShow it on the board\nPush your pawn to d4 and challenge my pawn on e5\na3\nIt keeps my bishop off b4.\nNc3\nIt brings your knight into the game.\nd4\nIt challenges my pawn on e5 and lets your bishop on c1 out.\n\nYour pawn on d4 would stand against my pawn on e5. When pawns block the position, push one of yours against them. Once pawns are traded, lines open for the pieces behind.\n\nI won't just wait, though. I'd answer a3 with Nf6. Your plan still works after that.\n\nPlayable, but Stockfish prefers something else\n\nFollow this plan\nShow it on the board\nWho is better, and why?\n\nTrying each piece on other squares, to see what matters...\n\nWhat Black wants\n\nBlack would like to play Nf6. Attacks the pawn on e4. It belongs to a plan: bring their pieces out.",
- "modal": null,
- "mainText": "Your game against the coach\n\nYour turn. You're White.\n\nCoach\nStockfish, hard\n0.2\n8\n7\n6\n5\n4\n3\n2\n1\na\nb\nc\nd\ne\nf\ng\nh\nYou\n, to move\nTake back\nResign\nNew game\n\nThe position is about equal.\n\nAnother hint\nWhat's in danger?\nHide the plans\nWho's better?\nYour plans here\nClose\n\nThis is what you could build if I only waited and answered threats.\n\nWin my pawn on e5\nNf3\nIt attacks my pawn on e5.\nNxe5\nIt wins my pawn.\n\nNothing defends my pawn on e5. Look for pieces and pawns without a defender first. They're the easiest to win.\n\nI won't just wait, though. I'd answer Nf3 with Nc6. Your plan still works after that.\n\nIt starts with one of the best moves here\n\nFollow this plan\nShow it on the board\nPush your pawn to d4 and challenge my pawn on e5\na3\nIt keeps my bishop off b4.\nNc3\nIt brings your knight into the game.\nd4\nIt challenges my pawn on e5 and lets your bishop on c1 out.\n\nYour pawn on d4 would stand against my pawn on e5. When pawns block the position, push one of yours against them. Once pawns are traded, lines open for the pieces behind.\n\nI won't just wait, though. I'd answer a3 with Nf6. Your plan still works after that.\n\nPlayable, but Stockfish prefers something else\n\nFollow this plan\nShow it on the board\nWho is better, and why?\n\nTrying each piece on other squares, to see what matters...\n\nWhat Black wants\n\nBlack would like to play Nf6. Attacks the pawn on e4. It belongs to a plan: bring their pieces out.\n\nMoves\n1.\ne4\ne5"
+ "talk": "Another hint\nWhat's in danger?\nHide the plans\nWho's better?\nYour plans here\nClose\n\nThis is what you could build if I only waited and answered threats.\n\nWin my pawn on e5\nNf3\nIt attacks my pawn on e5.\nNxe5\nIt wins my pawn.\n\nNothing defends my pawn on e5. Look for pieces and pawns without a defender first. They're the easiest to win.\n\nI won't just wait, though. I'd answer Nf3 with Nc6. Your plan still works after that.\n\nIt starts with one of the best moves here\n\nFollow this plan\nShow it on the board\nWho is better, and why?\n\nThe position is about equal. This is what each side has:\n\nWhat Black wants\n\nBlack would like to play Nf6. Attacks the pawn on e4. It belongs to a plan: bring their pieces out.",
+ "modal": {
+  "open": true,
+  "label": "Your plan, if I wait and only answer threats",
+  "rect": [
+   176,
+   195,
+   1088,
+   510
+  ],
+  "text": "0.3\n1/1\n\n2. Nf3\n\nWhite plays Nf3. Attacks the pawn on e5.\n\nPLAY IT OUT\n\nYour plan, if I wait and only answer threats\n\nWHERE THE LINE ENDS\n\nAbout level\n\n+0.3 before the line, +0.3 at its end.\n\n2.Nf3\n\nWHY NF3?\n\nAttacks the pawn on e5.\nBrings the knight into the game, where it covers d4 and e5 in the centre.\nBack to the game"
+ },
+ "mainText": "Your game against the coach\n\nYour turn. You're White.\n\nCoach\nStockfish, hard\n0.2\n8\n7\n6\n5\n4\n3\n2\n1\na\nb\nc\nd\ne\nf\ng\nh\nYou\n, to move\nTake back\nResign\nNew game\n\nThe position is about equal.\n\nAnother hint\nWhat's in danger?\nHide the plans\nWho's better?\nYour plans here\nClose\n\nThis is what you could build if I only waited and answered threats.\n\nWin my pawn on e5\nNf3\nIt attacks my pawn on e5.\nNxe5\nIt wins my pawn.\n\nNothing defends my pawn on e5. Look for pieces and pawns without a defender first. They're the easiest to win.\n\nI won't just wait, though. I'd answer Nf3 with Nc6. Your plan still works after that.\n\nIt starts with one of the best moves here\n\nFollow this plan\nShow it on the board\nWho is better, and why?\n\nThe position is about equal. This is what each side has:\n\nWhat Black wants\n\nBlack would like to play Nf6. Attacks the pawn on e4. It belongs to a plan: bring their pieces out.\n\nMoves\n1.\ne4\ne5\n0.3\n1/1\n\n2. Nf3\n\nWhite plays Nf3. Attacks the pawn on e5.\n\nPLAY IT OUT\n\nYour plan, if I wait and only answer threats\n\nWHERE THE LINE ENDS\n\nAbout level\n\n+0.3 before the line, +0.3 at its end.\n\n2.Nf3\n\nWHY NF3?\n\nAttacks the pawn on e5.\nBrings the knight into the game, where it covers d4 and e5 in the centre.\nBack to the game"
 }

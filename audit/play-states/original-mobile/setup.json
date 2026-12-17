@@ -1,0 +1,14 @@
+{
+ "url": "/play",
+ "h": 1390,
+ "sw": 390,
+ "heading": "Play your coach",
+ "status": "",
+ "buttons": [
+  "Open the menu",
+  "Start playing"
+ ],
+ "talk": "",
+ "modal": null,
+ "mainText": "Play your coach\n\nYour coach plays Stockfish's moves, tells you the plan behind each one, and asks about yours.\n\nYour colour\nWhite\nBlack\nRandom\nYour coach's strength\nHard\nExtra hard\nAsk me questions, and stop me when I make a mistake\nStart playing"
+}

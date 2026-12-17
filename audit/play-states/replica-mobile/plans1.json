@@ -1,0 +1,27 @@
+{
+ "url": "/play",
+ "h": 1541,
+ "sw": 390,
+ "heading": "Your game against the coach",
+ "status": "Your turn. You're White.",
+ "buttons": [
+  "中文",
+  "Open the menu",
+  "One move back",
+  "One move forward",
+  "Turn the board round",
+  "Take back",
+  "Resign",
+  "New game",
+  "Another hint",
+  "What's in danger?",
+  "Hide the plans",
+  "Who's better?",
+  "Skip to the plans",
+  "e4",
+  "e5"
+ ],
+ "talk": "Another hint\nWhat's in danger?\nHide the plans\nWho's better?\nBefore I show you\nSkip to the plans",
+ "modal": null,
+ "mainText": "Your game against the coach\n\nYour turn. You're White.\n\nCoach\nStockfish, hard\n0.2\n8\n7\n6\n5\n4\n3\n2\n1\na\nb\nc\nd\ne\nf\ng\nh\nYou\n, to move\nTake back\nResign\nNew game\n\nThe position is about equal.\n\nAnother hint\nWhat's in danger?\nHide the plans\nWho's better?\nBefore I show you\nSkip to the plans\nMoves\n1.\ne4\ne5"
+}

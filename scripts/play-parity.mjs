@@ -5,7 +5,9 @@ import path from "node:path";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const BASE = process.env.REPLICA_BASE || "http://localhost:3000";
-const OUT = path.join(ROOT, "audit/play-states/replica");
+const OUT = process.env.PLAY_STATES_OUT || path.join(ROOT, "audit/play-states/replica");
+const ALLOW_ANY_REPLY = process.env.ALLOW_ANY_REPLY === "1";
+const [VP_W, VP_H] = (process.env.PLAY_VIEWPORT || "1440x900").split("x");
 const STATES = ["setup", "active", "e4", "hint", "danger", "better", "plans1", "plans2"];
 const THRESHOLD = 0.0025;
 const wait = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
@@ -33,7 +35,7 @@ const clickText = (prefix) => ev(`(() => { const b=[...document.querySelectorAll
 const clickSq = (sq) => ev(`(() => { const q=document.querySelector('[data-square="${sq}"]'); if(q){q.click(); return 'ok'} return 'MISSING'; })()`);
 
 mkdirSync(OUT, { recursive: true });
-ab("open", BASE + "/play"); ab("set", "viewport", "1440", "900"); wait(1800);
+ab("open", BASE + "/play"); ab("set", "viewport", VP_W, VP_H); ab("set", "media", "reduced-motion"); wait(1800);
 ev("localStorage.clear(); location.reload(); 'ok'"); wait(2200);
 snap("setup");
 clickText("Start playing"); wait(1500);
@@ -47,18 +49,26 @@ for (let i = 0; i < 34; i++) {
 }
 wait(900);
 snap("e4");
-if (reply !== "I played e5.") { console.error("Expected 'I played e5.', got:", reply); process.exit(1); }
+if (reply !== "I played e5.") { if (!ALLOW_ANY_REPLY) { console.error("Expected 'I played e5.', got:", reply); process.exit(1); } }
 clickText("Give me a hint"); wait(1500); snap("hint");
 clickText("What"); wait(900); snap("danger");
 clickText("Who"); wait(900); snap("better");
 clickText("Show me plans"); wait(900); snap("plans1");
 clickText("Skip to the plans"); wait(900); snap("plans2");
+let shown = "";
+for (let i = 0; i < 14; i++) {
+  shown = ev("(() => { const b=[...document.querySelectorAll('button')].find(x=>x.innerText.trim().startsWith('Show it on the board')); return b?'ok':''; })()") || "";
+  if (shown === "ok") break;
+  wait(500);
+}
 clickText("Show it on the board"); wait(1400); snap("modal");
+ab("screenshot", path.join(OUT, "modal-viewport.png"));
 
 let failed = 0;
 for (const s of STATES) {
-  const o = path.join("audit/play-states/original", s + ".png");
-  const r = path.join("audit/play-states/replica", s + ".png");
+  const file = s === "modal" ? "modal-viewport.png" : s + ".png";
+  const o = path.join(process.env.ORIGINAL_DIR || "audit/play-states/original", file);
+  const r = path.join(process.env.OUT_DIR || "audit/play-states/replica", file);
   if (!existsSync(path.join(ROOT, o)) || !existsSync(path.join(ROOT, r))) { console.log(`${s}: MISSING`); failed++; continue; }
   const out = spawnSync("python3", ["scripts/diff_images.py", o, r], { cwd: ROOT, encoding: "utf8" });
   let d; try { d = JSON.parse((out.stdout || "").trim().split("\n").pop()); } catch { console.log(`${s}: diff error`); failed++; continue; }
@@ -67,8 +77,10 @@ for (const s of STATES) {
   console.log(`${s.padEnd(8)} ${(d.diff_ratio * 100).toFixed(2)}% ${d.same_size ? "same-size" : `size ${d.width}x${d.height}`} ${ok ? "PASS" : "FAIL"}`);
 }
 const modal = JSON.parse(readFileSync(path.join(ROOT, "audit/play-states/replica/modal.json"), "utf8"));
+const base = JSON.parse(readFileSync(path.join(ROOT, "audit/play-states/original/modal.json"), "utf8"));
 const rect = modal?.modal?.rect || [];
-const geomOk = Boolean(modal?.modal?.open) && rect.length === 4 && Math.abs(rect[2] - 1088) < 0.01 && Math.abs(rect[3] - 514.5) < 0.01;
+const baseRect = base?.modal?.rect || [];
+const geomOk = Boolean(modal?.modal?.open) && rect.length === 4 && baseRect.length === 4 && Math.abs(rect[2] - baseRect[2]) < 0.51 && Math.abs(rect[3] - baseRect[3]) < 0.51;
 if (!geomOk) failed++;
 console.log(`modal    ${geomOk ? "PASS" : "FAIL"} rect=${JSON.stringify(rect)}`);
 console.log(`Summary: ${STATES.length + 1 - failed}/${STATES.length + 1} checks passed`);

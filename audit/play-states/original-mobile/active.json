@@ -1,0 +1,21 @@
+{
+ "url": "/play",
+ "h": 1303,
+ "sw": 390,
+ "heading": "Your game against the coach",
+ "status": "Your turn. You're White.",
+ "buttons": [
+  "Open the menu",
+  "One move back",
+  "One move forward",
+  "Turn the board round",
+  "Take back",
+  "Resign",
+  "New game",
+  "Give me a hint",
+  "Show me plans"
+ ],
+ "talk": "Give me a hint\nShow me plans\n\nMake your first move. Drag a piece, or click it and then click where it should go.",
+ "modal": null,
+ "mainText": "Your game against the coach\n\nYour turn. You're White.\n\nCoach\nStockfish, hard\n0.3\n8\n7\n6\n5\n4\n3\n2\n1\na\nb\nc\nd\ne\nf\ng\nh\nYou\n, to move\nTake back\nResign\nNew game\n\nThe position is about equal.\n\nGive me a hint\nShow me plans\n\nMake your first move. Drag a piece, or click it and then click where it should go."
+}

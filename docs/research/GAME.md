@@ -46,3 +46,7 @@ This spec records the observable behavior of https://study-chess-silk.vercel.app
 ## Analysis study mode (`?view=analysis&ply=N`)
 
 The game header link opens an immersive study view (3-column workspace). Board controls update `ply` and URL; study modes `Read`, `Analyse`, `Guess White`, `Guess Black` sit above live Stockfish best moves; right rail shows winning-chance sparkline, key moments, clickable moves, review and plans. Verified at 1440 and 390 (no horizontal overflow; board 580px / 310px).
+
+### /play 计划弹窗标注（2026-12-17）
+
+`Show me plans` → `Skip to the plans` → `Show it on the board` 打开 `dialog.moment`（`aria-label` 为计划标题）。弹窗棋盘标注三件套：上一步的起止格黄底（`rgba(255,223,61,0.72)`）、被威胁棋子所在格绿色粗框（`#14582f`，4px 内嵌）、从走子格到目标格的肘形红箭头（`#c62f23`，0.65 不透明度，先沿 file 再沿 rank，起点缩进约 6% 格宽）。遮罩为纯色 `rgba(16,20,42,0.3)`，无模糊。

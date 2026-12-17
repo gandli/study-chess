@@ -417,9 +417,7 @@
   animation: 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both moment-in;
 }
 .moment::backdrop {
-  -webkit-backdrop-filter: blur(10px) saturate(1.15);
-  backdrop-filter: blur(10px) saturate(1.15);
-  background: #10142a4d;
+  background: rgba(16, 20, 42, 0.3);
   animation: 0.2s ease-out both moment-fade;
 }
 @keyframes moment-in {

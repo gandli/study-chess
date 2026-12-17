@@ -10,6 +10,7 @@ export type BoardProps = {
   pieceSet?: "classic" | "modern";
   highlights?: string[]; // squares with yellow mark
   rings?: string[]; // squares with accent ring
+  ringTone?: "accent" | "success";
   targets?: string[]; // legal move dots
   selected?: string | null;
   lastMove?: [string, string] | null;
@@ -20,6 +21,9 @@ export type BoardProps = {
   ariaLabel?: string;
   insets?: Record<string, string>;
   arrow?: { from: string; to: string } | null;
+  arrowColor?: string;
+  arrowStyle?: "straight" | "elbow";
+  arrowHead?: "study" | "attack";
   badges?: string[];
 };
 
@@ -42,7 +46,7 @@ export function fenToPieces(fen: string): { square: string; color: "w" | "b"; ty
 
 export default function Board({
   fen, orientation = "white", variant = "hatched",
-  pieceSet = "classic", highlights = [], rings = [], targets = [], selected, lastMove, onSquareClick, className = "", coords = false, coordsOutside = false, ariaLabel, insets, arrow, badges,
+  pieceSet = "classic", highlights = [], rings = [], ringTone = "accent", targets = [], selected, onSquareClick, className = "", coords = false, coordsOutside = false, ariaLabel, insets, arrow, arrowColor = "#1a3fd0", arrowStyle = "straight", arrowHead = "study", badges,
 }: BoardProps) {
   const pieces = useMemo(() => fenToPieces(fen), [fen]);
   const map = useMemo(() => new Map(pieces.map((p) => [p.square, p])), [pieces]);
@@ -64,7 +68,7 @@ export default function Board({
           key={sq}
           data-square={sq}
           onClick={onSquareClick ? () => onSquareClick(sq) : undefined}
-          className={`relative ${onSquareClick ? "cursor-pointer" : ""} ${dark ? (variant === "colored" ? "bg-square-dark" : "hatched") : variant === "colored" ? "bg-square-light" : ""} ${hl.has(sq) ? "bg-mark! bg-none!" : ""} ${rg.has(sq) ? "ring-4 ring-accent ring-inset" : ""} ${selected === sq ? "ring-4 ring-accent ring-inset" : ""}`}
+          className={`relative ${onSquareClick ? "cursor-pointer" : ""} ${dark ? (variant === "colored" ? "bg-square-dark" : "hatched") : variant === "colored" ? "bg-square-light" : ""} ${hl.has(sq) ? "bg-mark! bg-none!" : ""} ${rg.has(sq) ? (ringTone === "success" ? "ring-4 ring-[#14582f] ring-inset" : "ring-4 ring-accent ring-inset") : ""} ${selected === sq ? "ring-4 ring-accent ring-inset" : ""}`}
         >
           {insets?.[sq] && (
             <span className="pointer-events-none absolute inset-0" style={{ boxShadow: `inset 0 0 0 100px ${insets[sq]}` }} />
@@ -104,19 +108,35 @@ export default function Board({
           if (orientation === "black") { f = 7 - f; r = 7 - r; }
           return [f * 256 + 128, r * 256 + 128];
         };
-        const [x1, y1] = xy(arrow.from);
-        const [x2, y2] = xy(arrow.to);
-        const len = Math.hypot(x2 - x1, y2 - y1) || 1;
-        const ex = x2 + ((x1 - x2) / len) * 32;
-        const ey = y2 + ((y1 - y2) / len) * 32;
+        const [rx1, ry1] = xy(arrow.from);
+        const [rx2, ry2] = xy(arrow.to);
+        const dx = arrowHead === "attack" ? 3 : 0;
+        const x1 = rx1 + dx, y1 = ry1, x2 = rx2 + dx, y2 = ry2;
+        const sameFile = arrowStyle === "straight" || Math.round(x1) === Math.round(x2);
+        const sameRank = arrowStyle === "straight" || Math.round(y1) === Math.round(y2);
+        // Diagonal moves are drawn as an elbow: along the file first, then across the rank.
+        const corner = sameFile || sameRank ? [x2, y2] : [x1, y2];
+        const [cx, cy] = corner;
+        const len = Math.hypot(x2 - cx, y2 - cy) || 1;
+        const trim = arrowHead === "attack" ? 8 : 32;
+        const ex = x2 + ((cx - x2) / len) * trim;
+        const ey = y2 + ((cy - y2) / len) * trim;
+        const head = arrowHead === "attack"
+          ? { id: "study-attackhead", w: 2.2, h: 3, rx: 1.1, ry: 1.5, pts: "0.4 0, 2.2 1.5, 0.4 3" }
+          : { id: "study-arrowhead", w: 2, h: 2.5, rx: 1.25, ry: 1.25, pts: "0.3 0, 2 1.25, 0.3 2.5" };
+        const tailLen = Math.hypot(cx - x1, cy - y1) || 1;
+        const tail = arrowHead === "attack" ? 29 : 0;
+        const sx = x1 + ((cx - x1) / tailLen) * tail;
+        const sy = y1 + ((cy - y1) / tailLen) * tail;
+        const d = sameFile || sameRank ? `M${sx},${sy} L${ex},${ey}` : `M${sx},${sy} L${cx},${cy} L${ex},${ey}`;
         return (
           <svg viewBox="0 0 2048 2048" className="pointer-events-none absolute inset-0 z-20">
             <defs>
-              <marker id="study-arrowhead" markerWidth="2" markerHeight="2.5" refX="1.25" refY="1.25" orient="auto">
-                <polygon points="0.3 0, 2 1.25, 0.3 2.5" fill="#1a3fd0" />
+              <marker id={head.id} markerWidth={head.w} markerHeight={head.h} refX={head.rx} refY={head.ry} orient="auto">
+                <polygon points={head.pts} fill={arrowColor} />
               </marker>
             </defs>
-            <path d={`M${x1},${y1} L${ex},${ey}`} fill="none" opacity="0.65" stroke="#1a3fd0" strokeWidth="51.2" markerEnd="url(#study-arrowhead)" />
+            <path d={d} fill="none" opacity="0.65" stroke={arrowColor} strokeWidth="51.2" strokeLinecap="round" strokeLinejoin="round" markerEnd={`url(#${head.id})`} />
           </svg>
         );
       })()}
