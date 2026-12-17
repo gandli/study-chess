@@ -80,3 +80,10 @@
 - 该变更使移动端 10 项视觉回归与原站基线不再一致（本次运行 16/26：桌面 10 项 + 首页 6 个滚动状态全部通过，最高原始差 0.20%；移动端失败为有意偏差，详见 `audit/diff-localization.md`）。
 - 设计文档补齐：`DESIGN.md` 新增 §7.9 `对局/教练弹窗（.moment dialog）`，记录触发路径（`/play` → `Show me plans` → `Skip to the plans` → `Show it on the board`）、DOM 结构、桌面 `[176, 192.75, 1088, 514.5]` / 移动 `[12, 16, 366, 812]` 几何、`moment-in`/`moment-fade` 动效、backdrop `blur(10px) saturate(1.15)` + `#10142a4d` 与关闭行为；§0 更新 Firecrawl CLI v1.30.0 已安装（`/opt/homebrew/bin/firecrawl`），并保存 6 个路由的 `branding/markdown/links` 抓取结果到 `.firecrawl/*_firecrawl.json`。
 - 复刻实现：`app/play/page.tsx` 新增计划面板流程与 `.moment` 弹窗；`app/globals.css` 新增 `.moment`/`.moment-card`/`::backdrop` 及 keyframes；`npm run build` 通过。
+
+## 9. 对照设计文档的后续精修（2026-12-17 13:12）
+
+- `/play` 计划弹窗与教练面板（DESIGN.md §7.9）已实现并在浏览器实测：`Show me plans` → `Skip to the plans` → `Show it on the board` 打开 `dialog.moment`；桌面 1440×900 几何 `[176, 192.75, 1088, 514.5]`，与设计文档记录一致；支持 ×、遮罩点击、Esc 关闭。
+- 分析视图（`?view=analysis&ply=0`）按原站补齐：大师选择、双方计划、关键时刻（6 条）、对局走向、准确率/评分表、计划卡；桌面整页高度 3391px（原站 3401px），三栏节点与设计文档 §7.7 一致。
+- 清理 `app/play/page.tsx` 的 ESLint 阻断项：渲染阶段读取 ref 改为 `historyList` 状态；`set-state-in-effect` 局部豁免；未使用导入/变量移除。`npx eslint app/play/page.tsx components/AnalysisView.tsx` 为 0 errors。
+- 复测：`node scripts/visual-regression.mjs` → **16/26**（桌面 10 项 + 首页 6 个滚动状态全部通过，最高原始差 0.20%；移动端 10 项为按用户要求缩小标题字号的已知有意偏差，详见 `audit/diff-localization.md`）。

@@ -1,9 +1,9 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Chess, type Square } from "chess.js";
 import Board from "@/components/Board";
 import { useI18n } from "@/lib/i18n";
-import { explainMove, materialCount, describePosition } from "@/lib/coach";
+import { explainMove, describePosition } from "@/lib/coach";
 import { OPENING_LINES } from "@/lib/openings";
 import { Stockfish } from "@/lib/engine";
 import { playSound, soundForMove } from "@/lib/sound";
@@ -58,6 +58,7 @@ export default function PlayPage() {
   const [evalCp, setEvalCp] = useState(0);
   const [hydrated, setHydrated] = useState(false);
   const [histIndex, setHistIndex] = useState(0);
+  const [historyList, setHistoryList] = useState<string[]>([]);
   const [panel, setPanel] = useState<null | "hint" | "plans" | "danger" | "better">(null);
   const [hintSan, setHintSan] = useState("");
   const [flippedPlay, setFlippedPlay] = useState(false);
@@ -91,13 +92,14 @@ export default function PlayPage() {
   }, [planModal, planPlaying, planStep, planLine.length]);
 
   const zh = lang === "zh";
-  const turn = chessRef.current.turn();
+  const turn = fen.split(" ")[1] === "w" ? "w" : "b";
   const myTurn = started && !result && turn === playerColour;
 
   const sync = () => {
     const f = chessRef.current.fen();
     setFen(f);
     historyRef.current.push(f);
+    setHistoryList([...historyRef.current]);
     setHistIndex(historyRef.current.length - 1);
   };
 
@@ -152,6 +154,7 @@ export default function PlayPage() {
     const c = new Chess();
     chessRef.current = c;
     historyRef.current = [c.fen()];
+    setHistoryList([c.fen()]);
     const col: "w" | "b" = colour === "random" ? (Math.random() < 0.5 ? "w" : "b") : colour === "white" ? "w" : "b";
     setPlayerColour(col);
     setFen(c.fen());
@@ -188,7 +191,10 @@ export default function PlayPage() {
           const c = new Chess(d.fen);
           const pc: "w" | "b" = d.playerColour === "b" ? "b" : "w";
           chessRef.current = c;
-          historyRef.current = Array.isArray(d.history) && d.history.length ? (d.history as string[]) : [d.fen];
+          const restoredHistory = Array.isArray(d.history) && d.history.length ? (d.history as string[]) : [d.fen];
+          historyRef.current = restoredHistory;
+          // eslint-disable-next-line react-hooks/set-state-in-effect
+          setHistoryList(restoredHistory);
           setColour(d.colour === "black" || d.colour === "random" ? d.colour : "white");
           setStrength(d.strength === "extra" ? "extra" : "hard");
           setAsk(d.ask !== false);
@@ -198,7 +204,7 @@ export default function PlayPage() {
           setLastMove(Array.isArray(d.lastMove) ? (d.lastMove as [string, string]) : null);
           setResult(typeof d.result === "string" ? d.result : null);
           setEvalCp(typeof d.evalCp === "number" ? d.evalCp : 0);
-          setHistIndex(historyRef.current.length - 1);
+          setHistIndex(restoredHistory.length - 1);
           setStarted(true);
           if (!engineRef.current) engineRef.current = new Stockfish();
           if (!d.result && c.turn() !== pc && !c.isGameOver()) {
@@ -207,7 +213,8 @@ export default function PlayPage() {
         }
       }
     } catch { /* ignore corrupt save */ }
-    setHydrated(true);
+    const readyTimer = setTimeout(() => setHydrated(true), 0);
+    return () => clearTimeout(readyTimer);
   }, []);
 
   useEffect(() => {
@@ -280,6 +287,7 @@ export default function PlayPage() {
     } catch { /* ignore */ }
     const hist = historyRef.current.slice(0, c.history().length + 1);
     historyRef.current = hist;
+    setHistoryList([...hist]);
     setHistIndex(Math.max(0, hist.length - 1));
     setFen(c.fen());
     setSelected(null);
@@ -299,7 +307,6 @@ export default function PlayPage() {
     });
   };
 
-  const material = useMemo(() => materialCount(fen), [fen]);
   const orientation = flippedPlay ? (playerColour === "w" ? "black" : "white") : (playerColour === "w" ? "white" : "black");
 
   if (!started) {
@@ -373,8 +380,8 @@ export default function PlayPage() {
     );
   }
 
-  const displayFen = historyRef.current[histIndex] ?? fen;
-  const atLive = histIndex === historyRef.current.length - 1;
+  const displayFen = historyList[histIndex] ?? fen;
+  const atLive = histIndex === historyList.length - 1;
   const lastMoveShown = atLive ? lastMove : null;
   const moveMsgs = msgs.filter((m) => (m.who === "you" || m.who === "coach") && m.san);
   const sysMsgs = msgs.filter((m) => m.who === "system" && m.text !== t("play.yourMove") && m.text !== "Your move." && m.text !== "轮到你走棋。");
@@ -470,7 +477,7 @@ export default function PlayPage() {
             <button type="button" aria-label={zh ? "后退一步" : "One move back"} className="button w-11 shrink-0 px-0" disabled={histIndex === 0} onClick={() => setHistIndex((i) => Math.max(0, i - 1))}>
               <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
             </button>
-            <button type="button" aria-label={zh ? "前进一步" : "One move forward"} className="button w-11 shrink-0 px-0" disabled={atLive} onClick={() => setHistIndex((i) => Math.min(historyRef.current.length - 1, i + 1))}>
+            <button type="button" aria-label={zh ? "前进一步" : "One move forward"} className="button w-11 shrink-0 px-0" disabled={atLive} onClick={() => setHistIndex((i) => Math.min(historyList.length - 1, i + 1))}>
               <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>
             </button>
             <button type="button" aria-label={zh ? "翻转棋盘" : "Turn the board round"} className="button w-11 shrink-0 px-0" onClick={() => setFlippedPlay((v) => !v)}>

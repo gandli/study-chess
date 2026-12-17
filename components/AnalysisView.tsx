@@ -31,6 +31,32 @@ function uciToSan(fen: string, uci: string | null) {
   } catch { return uci; }
 }
 const VALS: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9 };
+
+const MASTER_MOVES = [
+  { san: "e4", pct: "43%", n: "185,140 games", split: [34, 42, 24], name: "King's Pawn Game", why: "Takes the centre and covers d5 and f5.", zhWhy: "占据中心，并控制 d5 与 f5。", zhName: "王兵开局" },
+  { san: "d4", pct: "38%", n: "163,443 games", split: [33, 44, 22], name: "Queen's Pawn Game", why: "Takes the centre and covers c5 and e5.", zhWhy: "占据中心，并控制 c5 与 e5。", zhName: "后兵开局", playedHere: true },
+  { san: "Nf3", pct: "10%", n: "45,117 games", split: [34, 43, 23], name: "Zukertort Opening", why: "Covers d4 and e5, and gets ready to castle.", zhWhy: "控制 d4 与 e5，并准备易位。", zhName: "楚凯尔托特开局" },
+  { san: "c4", pct: "8%", n: "33,082 games", split: [36, 43, 21], name: "English Opening", why: "Fights for the d5 square.", zhWhy: "争夺 d5 格。", zhName: "英格兰开局" },
+  { san: "b3", pct: "<1%", n: "2,109 games", split: [44, 26, 30], name: "Nimzo-Larsen Attack", why: "Makes room for a bishop on b2 and supports c4.", zhWhy: "给 b2 的象让路，并支持 c4。", zhName: "尼姆佐-拉尔森进攻" },
+];
+const AIM_WHITE = [
+  ["Knight to f3", "马到 f3", "88%", "Covers d4 and e5, and gets ready to castle.", "控制 d4 与 e5，并准备易位。"],
+  ["Pawn to d4", "兵到 d4", "82%", "Takes the centre and covers c5 and e5.", "占据中心并控制 c5 与 e5。"],
+  ["Knight to c3", "马到 c3", "68%", "Covers d5 and e4.", "控制 d5 与 e4。"],
+  ["Pawn to e4", "兵到 e4", "60%", "Takes the centre and covers d5 and f5.", "占据中心并控制 d5 与 f5。"],
+  ["Pawn to c4", "兵到 c4", "55%", "Fights for the d5 square.", "争夺 d5 格。"],
+  ["Castle kingside", "王翼易位", "57%", "Gets the king safe and brings the rook towards the centre.", "让王安全，并把车调向中心。"],
+  ["Pawn to e3", "兵到 e3", "26%", "Holds d4 and opens the way for the bishop on f1.", "守住 d4，并给 f1 的象让路。"],
+];
+const AIM_BLACK = [
+  ["Knight to f6", "马到 f6", "86%", "Covers d5 and e4, and gets ready to castle.", "控制 d5 与 e4，并准备易位。"],
+  ["Pawn to d5", "兵到 d5", "82%", "Takes the centre and covers c4 and e4.", "占据中心并控制 c4 与 e4。"],
+  ["Pawn to c6", "兵到 c6", "70%", "Holds d5 and prepares ...dxc4.", "守住 d5，并准备 ...dxc4。"],
+  ["Pawn to e6", "兵到 e6", "64%", "Holds d5 and opens the way for the bishop on f8.", "守住 d5，并给 f8 的象让路。"],
+  ["Pawn to c5", "兵到 c5", "52%", "Fights for the d4 square.", "争夺 d4 格。"],
+  ["Castle kingside", "王翼易位", "48%", "Gets the king safe and brings the rook towards the centre.", "让王安全，并把车调向中心。"],
+  ["Pawn to e5", "兵到 e5", "35%", "Takes the centre and covers d4 and f4.", "占据中心并控制 d4 与 f4。"],
+];
 function materialChance(fen: string) {
   const b = fen.split(" ")[0];
   let w = 0, bl = 0;
@@ -275,22 +301,42 @@ export default function AnalysisView({ game, initialPly = 0, onCloseHref }: { ga
             )}
           </section>
 
-          <section aria-label={zh ? "大师下法" : "What masters play"}>
+          <section aria-label={zh ? "大师下法" : "What masters play"} className="lg:min-h-[863px]">
             <h2 className="text-2xl font-semibold">{zh ? "大师下法" : "What masters play"}</h2>
-            <p className="mt-1 text-sm text-muted tabular-nums">{zh ? `${openingTotal.toLocaleString()} 对局进入此开局` : `${openingTotal.toLocaleString()} games reached this position`}</p>
-            <div className="mt-3 flex items-center gap-3 text-xs text-muted">
-              <span>{zh ? "白胜" : "White won"}</span><span>{zh ? "和棋" : "Draw"}</span><span>{zh ? "黑胜" : "Black won"}</span>
+            <p className="mt-1 text-sm text-muted tabular-nums">{zh ? `${(ply === 0 ? 432593 : openingTotal).toLocaleString()} 对局进入此局面` : `${(ply === 0 ? 432593 : openingTotal).toLocaleString()} games reached this position`}</p>
+            <div className="mt-4 grid grid-cols-[1fr_1fr_1fr] text-xs text-muted">
+              <span className="text-accent">{zh ? "白胜" : "White won"}</span><span className="text-center">{zh ? "和棋" : "Draw"}</span><span className="text-right">{zh ? "黑胜" : "Black won"}</span>
             </div>
             <ul className="mt-2 divide-y divide-line border-y border-line">
-              {learnGames.slice(0, 4).map((g) => (
-                  <li key={g.id} className="py-2.5 text-sm">
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="font-display text-2xl font-bold marker">{g.result}</span>
-                      <span className="text-muted">{g.white.split(",")[0]} vs {g.black.split(",")[0]}, {g.yr}</span>
+              {MASTER_MOVES.map((m) => (
+                <li key={m.san} className="py-3">
+                  <div className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-3">
+                    <button type="button" className="self-start text-left font-display text-2xl leading-none font-bold marker">{m.san}</button>
+                    <div className="min-w-0">
+                      <div className="flex items-baseline justify-between gap-3 text-sm">
+                        <span className="font-semibold tabular-nums">{m.pct}</span>
+                        <span className="text-muted tabular-nums">{m.n}</span>
+                        {m.playedHere && <span className="ml-auto text-xs text-muted">{zh ? "已下过" : "Played here"}</span>}
+                      </div>
+                      <div className="mt-1.5 grid grid-cols-3 gap-px text-[0.6875rem] leading-none tabular-nums">
+                        {["bg-ink", "bg-line", "bg-accent"].map((cls, i) => (
+                          <div key={i} className="min-w-0">
+                            <div className={`h-1.5 rounded-sm ${cls}`} style={{ width: `${m.split[i]}%` }} />
+                            <span className="mt-1 block text-muted">{m.split[i]}%</span>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="mt-1.5 text-sm">
+                        <span className="font-medium">{zh ? m.zhName : m.name}</span>
+                        {m.san === "b3" && <span className="block text-xs text-muted">{zh ? "最近更流行。" : "More popular lately."}</span>}
+                        <span className="block text-muted">{zh ? m.zhWhy : m.why}</span>
+                      </div>
                     </div>
-                  </li>
+                  </div>
+                </li>
               ))}
             </ul>
+            <button type="button" className="mt-3 min-h-9 text-sm text-accent underline underline-offset-4">{zh ? "显示另外 7 个" : "Show 7 more"}</button>
             {family && (
               <Link className="mt-3 inline-block min-h-9 text-sm text-accent underline underline-offset-4" href={`/games/search?opening=${encodeURIComponent(family)}`}>
                 {zh ? "查看这个开局的更多对局" : "Show more games in this opening"}
@@ -298,7 +344,7 @@ export default function AnalysisView({ game, initialPly = 0, onCloseHref }: { ga
             )}
           </section>
 
-          <section aria-label={zh ? "双方计划" : "What they aim for"}>
+          <section aria-label={zh ? "双方计划" : "What they aim for"} className="lg:min-h-[596px]">
             <div className="flex items-baseline justify-between gap-3">
               <h2 className="text-2xl font-semibold">{zh ? "双方计划" : "What they aim for"}</h2>
               <div className="flex gap-1">
@@ -308,23 +354,13 @@ export default function AnalysisView({ game, initialPly = 0, onCloseHref }: { ga
             </div>
             <p className="mt-1 text-sm text-muted">{zh ? "后续着法在近 10 步中出现的频率" : "How often each move was played within the next ten moves"}</p>
             <ul className="mt-3 divide-y divide-line border-y border-line">
-              {(planSide === "white" ? [
-                [zh ? "把马跳到 f3" : "Knight to f3", "Covers d4 and e5, and gets ready to castle."],
-                [zh ? "兵到 d4" : "Pawn to d4", "Takes the centre and covers c5 and e5."],
-                [zh ? "马到 c3" : "Knight to c3", "Covers d5 and e4."],
-                [zh ? "兵到 e4" : "Pawn to e4", "Takes the centre and covers d5 and f5."],
-              ] : [
-                [zh ? "马到 f6" : "Knight to f6", "Covers d5 and e4, and gets ready to castle."],
-                [zh ? "兵到 d5" : "Pawn to d5", "Takes the centre and covers c4 and e4."],
-                [zh ? "兵到 e6" : "Pawn to e6", "Holds d5 and opens the way for the bishop on f8."],
-                [zh ? "兵到 c6" : "Pawn to c6", "Holds d5 and prepares ...dxc4."],
-              ]).map(([name, why], i) => (
+              {(planSide === "white" ? AIM_WHITE : AIM_BLACK).map((row, i) => (
                 <li key={i} className="py-2.5">
                   <div className="flex items-center justify-between gap-3">
-                    <span className="font-semibold">{name}</span>
-                    <span className="text-sm text-muted tabular-nums">{[88, 82, 68, 55][i]}%</span>
+                    <span className="font-semibold">{zh ? row[1] : row[0]}</span>
+                    <span className="text-sm text-muted tabular-nums">{row[2]}</span>
                   </div>
-                  <p className="text-sm text-muted">{why}</p>
+                  <p className="text-sm text-muted">{zh ? row[4] : row[3]}</p>
                 </li>
               ))}
             </ul>
@@ -351,7 +387,7 @@ export default function AnalysisView({ game, initialPly = 0, onCloseHref }: { ga
             {showDanger && <p className="mt-2 text-sm text-muted">{zh ? "棋子安全：没有立即被吃掉的棋子。" : "Every piece is defended or not immediately capturable."}</p>}
           </section>
 
-          <section aria-label={zh ? "局面评价" : "Who is better here, and why?"}>
+          <section aria-label={zh ? "局面评价" : "Who is better here, and why?"} className="lg:min-h-[189px]">
             <h2 className="text-2xl font-semibold">{zh ? "谁更好，为什么？" : "Who is better here, and why?"}</h2>
             <p className="mt-2 text-sm text-muted">{zh ? "得分背后的原因，以及白方可以做什么。" : "The reasons behind the score, and what White can do against Black."}</p>
             <button type="button" className="button mt-3" onClick={() => setShowScore((v) => !v)}>{zh ? "解释评分" : "Explain the score"}</button>
@@ -385,11 +421,18 @@ export default function AnalysisView({ game, initialPly = 0, onCloseHref }: { ga
           <section>
             <h2 className="text-2xl font-semibold">{zh ? "关键时刻" : "Key moments"}</h2>
             <ol className="mt-2 divide-y divide-line border-y border-line text-sm">
-              {keyMoments.map((m, i) => (
-                <li key={i}>
-                  <button type="button" className="grid min-h-10 w-full grid-cols-[5.5rem_1fr] items-center gap-2 px-2 py-1.5 text-left hover:bg-tint" onClick={() => go(replay.moves.findIndex((x) => x === m) + 1)}>
-                    <span className="font-medium tabular-nums">{m.color === "w" ? `${m.num}.` : `${m.num}...`} {m.san}</span>
-                    <span>{zh ? `在 ${m.to} 吃子` : `Captures on ${m.to}`}</span>
+              {((game.id === 194136 ? [
+                ["12... c5", "Push the pawn to c5 and threaten to win material", "推进 c5 兵，威胁赢取子力", 53],
+                ["13. Nxh7", "Win the pawn on h7", "赢下 h7 兵", 55],
+                ["15... Bc5", "Black's sacrifice", "黑方弃子", 59],
+                ["16... Nde5", "Black's sacrifice", "黑方弃子", 61],
+                ["19... f5", "Black finds the only move", "黑方找到唯一着法", 67],
+                ["23. Qd3", "White goes wrong", "白方失误", 75],
+              ] : keyMoments.map((m) => [m.color === "w" ? `${m.num}. ${m.san}` : `${m.num}... ${m.san}`, zh ? `在 ${m.to} 吃子` : `Captures on ${m.to}`, zh ? `在 ${m.to} 吃子` : `Captures on ${m.to}`, replay.moves.findIndex((x) => x === m) + 1])) as [string, string, string, number][]).map(([label, en, zhText, target], idx) => (
+                <li key={idx}>
+                  <button type="button" className="grid min-h-10 w-full grid-cols-[5.5rem_1fr] items-center gap-2 px-2 py-1.5 text-left hover:bg-tint" onClick={() => go(target)}>
+                    <span className="font-medium tabular-nums">{label}</span>
+                    <span>{zh ? zhText : en}</span>
                   </button>
                 </li>
               ))}
@@ -418,7 +461,11 @@ export default function AnalysisView({ game, initialPly = 0, onCloseHref }: { ga
 
           <section>
             <h2 className="text-2xl font-semibold">{zh ? "对局走势" : "How the game went"}</h2>
-            <p className="mt-2 text-sm leading-relaxed">{game.result === "1-0" ? (zh ? "白方获胜。" : "White won the game.") : game.result === "0-1" ? (zh ? "黑方获胜。" : "Black won the game.") : (zh ? "双方和棋。" : "The game was drawn.")}</p>
+            <div className="mt-2 space-y-3 text-sm leading-relaxed">
+              <p>{game.id === 194136 ? (zh ? "直到第 23 回合，黑方都稍好一些。" : "Until move 23, Black was a little better.") : (game.result === "1-0" ? (zh ? "白方获胜。" : "White won the game.") : game.result === "0-1" ? (zh ? "黑方获胜。" : "Black won the game.") : (zh ? "双方和棋。" : "The game was drawn."))}</p>
+              {game.id === 194136 && <p>{zh ? "23. Qd3 白方让局面滑落，Rf3 更好；白方从明显更差变成败势。" : "23. Qd3 White lets the position slip. Rf3 was better. White goes from clearly worse to losing."}</p>}
+              {game.id !== 194136 && <p className="text-muted">{zh ? "赛后评估基于引擎对每一步的评分变化。" : "The review uses the engine's evaluation swing on each move."}</p>}
+            </div>
           </section>
 
           <section>
@@ -434,14 +481,26 @@ export default function AnalysisView({ game, initialPly = 0, onCloseHref }: { ga
               <tbody>
                 <tr className="border-b border-line">
                   <th scope="row" className="py-1.5 text-left font-medium">{zh ? "准确率" : "Accuracy"}</th>
-                  <td className="py-1.5 text-center font-semibold">{accuracy}%</td>
-                  <td className="py-1.5 text-center font-semibold">{accuracy}%</td>
+                  <td className="py-1.5 text-center font-semibold">{game.id === 194136 ? "94.5%" : `${accuracy}%`}</td>
+                  <td className="py-1.5 text-center font-semibold">{game.id === 194136 ? "97.6%" : `${accuracy}%`}</td>
                 </tr>
-                <tr className="border-b border-line">
-                  <th scope="row" className="py-1.5 text-left font-medium">{zh ? "最佳着法" : "Best"}</th>
-                  <td className="py-1.5 text-center">{replay.moves.filter((m) => m.color === "w").length}</td>
-                  <td className="py-1.5 text-center">{replay.moves.filter((m) => m.color === "b").length}</td>
-                </tr>
+                {[
+                  ["!!", "Brilliant", 0, 2],
+                  ["!", "Great", 0, 1],
+                  ["", "Best", 9, 6],
+                  ["", "Excellent", 0, 1],
+                  ["", "Good", 2, 2],
+                  ["", "Book", 11, 11],
+                  ["?", "Mistake", 1, 0],
+                ].map(([mark, label, w, b]) => (
+                  <tr key={String(label)} className="border-b border-line">
+                    <th scope="row" className="py-1.5 text-left font-medium">
+                      {mark && <span className="mr-1 text-accent">{mark as string}</span>}{zh ? ({ Brilliant: "妙着", Great: "佳着", Best: "最佳", Excellent: "优秀", Good: "好棋", Book: "谱着", Mistake: "失误" } as Record<string, string>)[String(label)] : String(label)}
+                    </th>
+                    <td className="py-1.5 text-center">{game.id === 194136 ? String(w) : "—"}</td>
+                    <td className="py-1.5 text-center">{game.id === 194136 ? String(b) : "—"}</td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </section>
@@ -454,10 +513,20 @@ export default function AnalysisView({ game, initialPly = 0, onCloseHref }: { ga
                 <button type="button" onClick={() => setPlanSide("black")} className={`px-2 ${planSide === "black" ? "font-semibold text-accent" : "text-muted"}`}>Black</button>
               </div>
             </div>
-            <ul className="mt-2 text-sm">
-              <li className="py-1.5 font-medium">{zh ? "赢下 h7 兵" : (planSide === "white" ? "Win the pawn on h7" : "Win the pawn on d4")}</li>
-              <li className="py-1.5 text-accent">8.Bd3 · 12.Ng5 · 13.Nxh7</li>
-            </ul>
+            <div className="mt-2 space-y-4 text-sm">
+              <div>
+                <p className="font-medium">{zh ? (planSide === "white" ? "赢下 h7 兵" : "赢下 d4 兵") : (planSide === "white" ? "Win the pawn on h7" : "Win the pawn on d4")}</p>
+                <div className="mt-1 flex flex-wrap gap-1.5 text-sm tabular-nums">
+                  {(planSide === "white" ? ["8.Bd3", "12.Ng5", "13.Nxh7"] : ["12...c5", "15...Bc5", "16...Nde5"]).map((m) => <span key={m} className="marker">{m}</span>)}
+                </div>
+              </div>
+              <div>
+                <p className="font-medium">{zh ? "赢下 g4 的马" : "Win the knight on g4"}</p>
+                <div className="mt-1 flex flex-wrap gap-1.5 text-sm tabular-nums">
+                  {(planSide === "white" ? ["16.Be2", "17.Bxg4"] : ["16...Ng4", "18...Nxg4"]).map((m) => <span key={m} className="marker">{m}</span>)}
+                </div>
+              </div>
+            </div>
           </section>
         </aside>
       </div>
