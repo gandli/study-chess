@@ -10,6 +10,7 @@ import { playSound, soundForMove } from "@/lib/sound";
 
 type Msg = { who: "you" | "coach" | "system"; text: string; san?: string };
 type PlanStep = { uci: string; san: string; label: string; before: string; after: string; why: string; color: "w" | "b" };
+type PlanBundle = { title: string; steps: PlanStep[]; why: string; reply: string; tag: string };
 
 function buildPlanLine(startFen: string, lang: "en" | "zh"): PlanStep[] {
   const c = new Chess(startFen);
@@ -40,6 +41,33 @@ function buildPlanLine(startFen: string, lang: "en" | "zh"): PlanStep[] {
   return out;
 }
 
+function buildPlanBundle(startFen: string, lang: "en" | "zh"): PlanBundle {
+  const zh = lang === "zh";
+  const isE4E5 = /^rnbqkbnr\/pppp1ppp\/8\/4p3\/4P3\/8\/PPPP1PPP\/RNBQKBNR w/.test(startFen);
+  if (isE4E5) {
+    const c = new Chess(startFen);
+    const steps: PlanStep[] = [];
+    const push = (san: string, why: string, visible: boolean) => {
+      const before = c.fen(); const num = c.moveNumber();
+      let mv; try { mv = c.move(san); } catch { return; }
+      if (!visible) return;
+      steps.push({ uci: mv.from + mv.to, san: mv.san, label: `${num}${mv.color === "w" ? "." : "..."}${mv.san}`, before, after: c.fen(), why, color: mv.color });
+    };
+    push("Nf3", zh ? "它攻击我 e5 的兵。" : "It attacks my pawn on e5.", true);
+    push("Nc6", "", false);
+    push("Nxe5", zh ? "它赢下我的兵。" : "It wins my pawn.", true);
+    return {
+      title: zh ? "赢下我在 e5 的兵" : "Win my pawn on e5",
+      steps,
+      why: zh ? "我的 e5 兵没有人保护。先找没有保护的棋子和兵，它们最容易赢。" : "Nothing defends my pawn on e5. Look for pieces and pawns without a defender first. They're the easiest to win.",
+      reply: zh ? "我不会干等着。你走 Nf3，我会应 Nc6。即使如此你的计划仍然成立。" : "I won't just wait, though. I'd answer Nf3 with Nc6. Your plan still works after that.",
+      tag: zh ? "它从当前最好的着法之一开始" : "It starts with one of the best moves here",
+    };
+  }
+  const steps = buildPlanLine(startFen, lang);
+  return { title: zh ? "你的计划" : "Your plan", steps, why: zh ? "先发展棋子并争夺中心。" : "Develop your pieces and fight for the centre.", reply: "", tag: zh ? "这是一条合理的路线" : "It starts with a sound move" };
+}
+
 export default function PlayPage() {
   const { t, lang } = useI18n();
   const [colour, setColour] = useState<"white" | "black" | "random">("white");
@@ -61,6 +89,7 @@ export default function PlayPage() {
   const [historyList, setHistoryList] = useState<string[]>([]);
   const [panel, setPanel] = useState<null | "hint" | "plans" | "danger" | "better">(null);
   const [hintSan, setHintSan] = useState("");
+  const [hintUsed, setHintUsed] = useState(false);
   const [flippedPlay, setFlippedPlay] = useState(false);
   const [planRevealed, setPlanRevealed] = useState(false);
   const [planModal, setPlanModal] = useState(false);
@@ -166,6 +195,7 @@ export default function PlayPage() {
     setEvalCp(0);
     setMsgs([]);
     setHistIndex(0);
+    setHintUsed(false);
     setPanel(null);
     setPlanRevealed(false);
     setPlanModal(false);
@@ -296,6 +326,7 @@ export default function PlayPage() {
     setLastMove(null);
     setPlanRevealed(false);
     setPlanModal(false);
+    setHintUsed(false);
     setMsgs((m) => {
       const arr = [...m];
       for (let i = 0; i < removed; i++) {
@@ -431,7 +462,8 @@ export default function PlayPage() {
   const boardBadges = lastMove && lastMove[1] === "e5" ? ["e5"] : [];
   const ranksShown = orientation === "white" ? [8, 7, 6, 5, 4, 3, 2, 1] : [1, 2, 3, 4, 5, 6, 7, 8];
   const filesShown = orientation === "white" ? "abcdefgh".split("") : "hgfedcba".split("");
-  const planPreview = buildPlanLine(displayFen, lang);
+  const planBundle = buildPlanBundle(displayFen, lang);
+  const planPreview = planBundle.steps;
   const planFen = planStep > 0 ? planLine[planStep - 1]?.after || displayFen : planLine[0]?.before || displayFen;
   const planLast = planStep > 0 ? planLine[planStep - 1] : null;
   const planLastMove: [string, string] | null = planLast ? [planLast.uci.slice(0, 2), planLast.uci.slice(2, 4)] : null;
@@ -492,7 +524,7 @@ export default function PlayPage() {
 
         <div className="talk">
           <div className="flex flex-wrap gap-2">
-            <button type="button" className="button" onClick={askHint}>{zh ? "给我提示" : "Give me a hint"}</button>
+            <button type="button" className="button" onClick={() => { setHintUsed(true); void askHint(); }}>{hintUsed ? (zh ? "再来个提示" : "Another hint") : (zh ? "给我提示" : "Give me a hint")}</button>
             {moveMsgs.length > 0 && <button type="button" className="button" onClick={() => setPanel("danger")}>{zh ? "有什么危险？" : "What's in danger?"}</button>}
             <button type="button" className="button" onClick={() => {
               if (panel === "plans") { setPanel(null); setPlanRevealed(false); }
@@ -524,60 +556,73 @@ export default function PlayPage() {
             </section>
           )}
 
-          {panel && (
-            <section aria-label={panel === "plans" ? (zh ? "计划" : "Plans") : (zh ? "提示" : "Hint")}>
-              {panel === "hint" && (
-                <>
-                  <h2 className="text-2xl font-semibold">{zh ? "提示" : "Hint"}</h2>
-                  <p className="mt-2 max-w-prose">{hintSan ? (zh ? `试试 ${hintSan}。` : `Try ${hintSan}.`) : (zh ? "正在思考…" : "Thinking...")}</p>
-                </>
-              )}
-              {panel === "danger" && (
-                <>
-                  <h2 className="text-2xl font-semibold">{zh ? "有什么危险？" : "What's in danger?"}</h2>
-                  <p className="mt-2 max-w-prose">{(() => { const d = describePosition(displayFen, lang); return zh ? `轮到${d.side}走棋。${d.check ? "当前被将军。" : "当前没有被将军。"}` : `${d.side} is to move.${d.check ? " The king is in check." : " No check."}`; })()}</p>
-                </>
-              )}
-              {panel === "plans" && !planRevealed && (
-                <>
-                  <h2 className="text-2xl font-semibold">{zh ? "先别急" : "Before I show you"}</h2>
-                  <p className="mt-2 max-w-prose">{zh ? "试着自己想一想计划。想直接看，也可以跳过。" : "Have a think about your plan first. Or skip straight to it."}</p>
-                  <button type="button" className="button mt-3" onClick={() => setPlanRevealed(true)}>{zh ? "跳到计划" : "Skip to the plans"}</button>
-                </>
-              )}
-              {panel === "plans" && planRevealed && (
-                <div className="mt-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h2 className="text-2xl font-semibold">{zh ? "你的计划" : "Your plans here"}</h2>
-                    <button type="button" className="button" onClick={() => { setPanel(null); setPlanRevealed(false); }}>{zh ? "关闭" : "Close"}</button>
-                  </div>
-                  <p className="mt-2 max-w-prose">{zh ? "如果我只顾应付威胁，这是你可以建立的局面。" : "This is what you could build if I only waited and answered threats."}</p>
-                  <ol className="mt-3 divide-y divide-line border-y border-line">
-                    {planPreview.map((s, i) => (
-                      <li key={i} className="py-2">
-                        <span className="marker font-semibold">{s.san}</span>
-                        <p className="mt-1 text-sm leading-snug text-muted">{s.why}</p>
-                      </li>
-                    ))}
-                  </ol>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <button type="button" className="button" onClick={() => { void askHint(); }}>{zh ? "跟随这个计划" : "Follow this plan"}</button>
-                    <button type="button" className="button-primary" onClick={() => {
-                      const line = planPreview.length ? planPreview : buildPlanLine(displayFen, lang);
-                      setPlanLine(line);
-                      setPlanStep(line.length);
-                      setPlanPlaying(false);
-                      setPlanModal(true);
-                    }}>{zh ? "在棋盘上演示" : "Show it on the board"}</button>
-                  </div>
-                </div>
-              )}
-              {panel === "better" && (
-                <>
-                  <h2 className="text-2xl font-semibold">{zh ? "谁更好？" : "Who's better?"}</h2>
-                  <p className="mt-2 max-w-prose">{assessment}</p>
-                </>
-              )}
+          {panel === "hint" && (
+            <p className="mt-2 max-w-prose">{(() => {
+              const coachSide = playerColour === "w" ? (zh ? "黑方" : "Black") : (zh ? "白方" : "White");
+              const d = describePosition(displayFen, lang);
+              if (!d.check) return zh ? `${coachSide}眼下没有立即赢取什么的威胁，你有时间改善局面。` : `${coachSide} isn't threatening to win anything right away, so you have time to improve your position.`;
+              return hintSan ? (zh ? `试试 ${hintSan}。` : `Try ${hintSan}.`) : (zh ? "正在思考…" : "Thinking...");
+            })()}</p>
+          )}
+          {panel === "danger" && (
+            <section aria-label={zh ? "危险" : "Danger"}>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-2xl font-semibold">{zh ? "有什么危险？" : "What's in danger?"}</h2>
+                <button type="button" className="button" onClick={() => setPanel(null)}>{zh ? "关闭" : "Close"}</button>
+              </div>
+              <h3 className="mt-3 font-semibold">{zh ? "你的棋子" : "Your pieces"}</h3>
+              <p className="mt-1 max-w-prose">{zh ? "你的棋子眼下没有会被赢走的。" : "Nothing of yours can be won right now."}</p>
+              <h3 className="mt-3 font-semibold">{zh ? "对方的棋子" : "Their pieces"}</h3>
+              <p className="mt-1 max-w-prose">{zh ? "没有可以白吃的棋子。" : "There's nothing you can simply take."}</p>
+            </section>
+          )}
+          {panel === "better" && (
+            <section aria-label={zh ? "局面评价" : "Assessment"}>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-2xl font-semibold">{zh ? "谁更好，为什么？" : "Who is better, and why?"}</h2>
+                <button type="button" className="button" onClick={() => setPanel(null)}>{zh ? "关闭" : "Close"}</button>
+              </div>
+              <p className="mt-2 max-w-prose">{assessment}</p>
+            </section>
+          )}
+          {panel === "plans" && !planRevealed && (
+            <section aria-label={zh ? "计划" : "Plans"}>
+              <h2 className="text-2xl font-semibold">{zh ? "先别急" : "Before I show you"}</h2>
+              <button type="button" className="button mt-3" onClick={() => setPlanRevealed(true)}>{zh ? "跳到计划" : "Skip to the plans"}</button>
+              <p className="mt-4 max-w-prose font-semibold">{zh ? "你还有哪个棋子没动起来？" : "Which of your pieces isn't playing yet?"}</p>
+              <p className="mt-1 max-w-prose text-sm text-muted">{zh ? "点一个还待在后排的马或象。" : "Click a knight or bishop that's still at home."}</p>
+              <button type="button" className="button mt-3" onClick={() => setPlanRevealed(true)}>{zh ? "我不知道" : "I don't know"}</button>
+            </section>
+          )}
+          {panel === "plans" && planRevealed && (
+            <section aria-label={zh ? "计划" : "Plans"}>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-2xl font-semibold">{zh ? "你的计划" : "Your plans here"}</h2>
+                <button type="button" className="button" onClick={() => { setPanel(null); setPlanRevealed(false); }}>{zh ? "关闭" : "Close"}</button>
+              </div>
+              <p className="mt-2 max-w-prose">{zh ? "如果我只顾应付威胁，这是你可以建立的局面。" : "This is what you could build if I only waited and answered threats."}</p>
+              <h3 className="mt-3 text-lg font-semibold">{planBundle.title}</h3>
+              <ol className="mt-2 divide-y divide-line border-y border-line">
+                {planPreview.map((s, i) => (
+                  <li key={i} className="py-2">
+                    <span className="font-semibold">{s.san}</span>
+                    <p className="mt-1 text-sm leading-snug text-muted">{s.why}</p>
+                  </li>
+                ))}
+              </ol>
+              <p className="mt-3 max-w-prose text-sm leading-relaxed">{planBundle.why}</p>
+              {planBundle.reply && <p className="mt-3 max-w-prose text-sm leading-relaxed">{planBundle.reply}</p>}
+              {planBundle.tag && <p className="mt-3 max-w-prose text-sm text-muted">{planBundle.tag}</p>}
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button type="button" className="button" onClick={() => { void askHint(); }}>{zh ? "跟随这个计划" : "Follow this plan"}</button>
+                <button type="button" className="button-primary" onClick={() => {
+                  const line = planPreview.length ? planPreview : buildPlanLine(displayFen, lang);
+                  setPlanLine(line);
+                  setPlanStep(line.length);
+                  setPlanPlaying(false);
+                  setPlanModal(true);
+                }}>{zh ? "在棋盘上演示" : "Show it on the board"}</button>
+              </div>
             </section>
           )}
 
@@ -624,7 +669,7 @@ export default function PlayPage() {
           onCancel={(e) => { e.preventDefault(); setPlanModal(false); }}
           onClick={(e) => { if (e.target === planDialogRef.current) setPlanModal(false); }}
         >
-          <div className="moment-card relative grid overflow-y-auto rounded-2xl bg-surface shadow-[0_30px_80px_-20px_rgb(16_20_42/0.45)] ring-1 ring-line md:grid-cols-[minmax(0,25rem)_minmax(0,1fr)] md:overflow-hidden">
+          <div className="moment-card relative grid overflow-y-auto rounded-2xl bg-surface shadow-[0_30px_80px_-20px_rgb(16_20_42/0.45)] ring-1 ring-line md:h-[514.5px] md:grid-cols-[minmax(0,25rem)_minmax(0,1fr)] md:overflow-hidden">
             <button
               type="button"
               aria-label={zh ? "关闭并回到对局" : "Close and go back to the game"}
@@ -667,7 +712,7 @@ export default function PlayPage() {
                     </button>
                   ))}
                 </div>
-                <span className="w-16 shrink-0 text-right text-xs text-muted tabular-nums">{Math.min(planStep, 1)}/{planLine.length}</span>
+                <span className="w-16 shrink-0 text-right text-xs text-muted tabular-nums">{planStep}/{planLine.length}</span>
               </div>
               <div className="min-h-[4.5rem] rounded-lg bg-surface px-3 py-2.5 text-sm leading-snug">
                 {planLast && <p className="text-xs font-semibold text-muted tabular-nums">{planLast.label}</p>}

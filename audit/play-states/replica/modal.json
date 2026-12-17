@@ -1,0 +1,46 @@
+{
+ "url": "/play",
+ "h": 1332,
+ "sw": 1440,
+ "heading": "Your game against the coach",
+ "status": "Your turn. You're White.",
+ "buttons": [
+  "中文",
+  "Open the menu",
+  "One move back",
+  "One move forward",
+  "Turn the board round",
+  "Take back",
+  "Resign",
+  "New game",
+  "Another hint",
+  "What's in danger?",
+  "Hide the plans",
+  "Who's better?",
+  "Close",
+  "Follow this plan",
+  "Show it on the board",
+  "e4",
+  "e5",
+  "Close and go back to the game",
+  "Play again",
+  "2.Nf3",
+  "3.Nxe5",
+  "2.Nf3",
+  "3.Nxe5",
+  "Back to the game"
+ ],
+ "talk": "Another hint\nWhat's in danger?\nHide the plans\nWho's better?\n\ne4 is a known opening move.\n\nI played e5.\n\nIt lets my bishop on f8 out.\n\nYour plans here\nClose\n\nThis is what you could build if I only waited and answered threats.\n\nWin my pawn on e5\nNf3\n\nIt attacks my pawn on e5.\n\nNxe5\n\nIt wins my pawn.\n\nNothing defends my pawn on e5. Look for pieces and pawns without a defender first. They're the easiest to win.\n\nI won't just wait, though. I'd answer Nf3 with Nc6. Your plan still works after that.\n\nIt starts with one of the best moves here\n\nFollow this plan\nShow it on the board",
+ "modal": {
+  "open": true,
+  "label": "Your plan, if I wait and only answer threats",
+  "rect": [
+   176,
+   192.75,
+   1088,
+   514.5
+  ],
+  "text": "0.2\n2/2\n\n3.Nxe5\n\nWhite plays Nxe5. It wins my pawn.\n\nPLAY IT OUT\n\nYour plan, if I wait and only answer threats\n\nWHERE THE LINE ENDS\n\nAbout level\n\n+0.2 before the line, +0.2 at its end.\n\n2.Nf3\n3.Nxe5\n\nWHY NXE5?\n\nIt wins my pawn.\nBack to the game"
+ },
+ "mainText": "Your game against the coach\n\nYour turn. You're White.\n\nCoach\nStockfish, hard\n0.2\n8\n7\n6\n5\n4\n3\n2\n1\na\nb\nc\nd\ne\nf\ng\nh\nYou\n, to move\nTake back\nResign\nNew game\n\nThe position is about equal.\n\nAnother hint\nWhat's in danger?\nHide the plans\nWho's better?\n\ne4 is a known opening move.\n\nI played e5.\n\nIt lets my bishop on f8 out.\n\nYour plans here\nClose\n\nThis is what you could build if I only waited and answered threats.\n\nWin my pawn on e5\nNf3\n\nIt attacks my pawn on e5.\n\nNxe5\n\nIt wins my pawn.\n\nNothing defends my pawn on e5. Look for pieces and pawns without a defender first. They're the easiest to win.\n\nI won't just wait, though. I'd answer Nf3 with Nc6. Your plan still works after that.\n\nIt starts with one of the best moves here\n\nFollow this plan\nShow it on the board\nMoves\n1.\ne4\ne5\n0.2\n2/2\n\n3.Nxe5\n\nWhite plays Nxe5. It wins my pawn.\n\nPLAY IT OUT\n\nYour plan, if I wait and only answer threats\n\nWHERE THE LINE ENDS\n\nAbout level\n\n+0.2 before the line, +0.2 at its end.\n\n2.Nf3\n3.Nxe5\n\nWHY NXE5?\n\nIt wins my pawn.\nBack to the game"
+}

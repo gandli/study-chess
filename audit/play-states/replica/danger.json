@@ -1,0 +1,27 @@
+{
+ "url": "/play",
+ "h": 1248,
+ "sw": 1440,
+ "heading": "Your game against the coach",
+ "status": "Your turn. You're White.",
+ "buttons": [
+  "中文",
+  "Open the menu",
+  "One move back",
+  "One move forward",
+  "Turn the board round",
+  "Take back",
+  "Resign",
+  "New game",
+  "Another hint",
+  "What's in danger?",
+  "Show me plans",
+  "Who's better?",
+  "Close",
+  "e4",
+  "e5"
+ ],
+ "talk": "Another hint\nWhat's in danger?\nShow me plans\nWho's better?\n\ne4 is a known opening move.\n\nI played e5.\n\nIt lets my bishop on f8 out.\n\nWhat's in danger?\nClose\nYour pieces\n\nNothing of yours can be won right now.\n\nTheir pieces\n\nThere's nothing you can simply take.",
+ "modal": null,
+ "mainText": "Your game against the coach\n\nYour turn. You're White.\n\nCoach\nStockfish, hard\n0.2\n8\n7\n6\n5\n4\n3\n2\n1\na\nb\nc\nd\ne\nf\ng\nh\nYou\n, to move\nTake back\nResign\nNew game\n\nThe position is about equal.\n\nAnother hint\nWhat's in danger?\nShow me plans\nWho's better?\n\ne4 is a known opening move.\n\nI played e5.\n\nIt lets my bishop on f8 out.\n\nWhat's in danger?\nClose\nYour pieces\n\nNothing of yours can be won right now.\n\nTheir pieces\n\nThere's nothing you can simply take.\n\nMoves\n1.\ne4\ne5"
+}
