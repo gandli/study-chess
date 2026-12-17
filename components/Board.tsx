@@ -18,6 +18,9 @@ export type BoardProps = {
   coords?: boolean;
   coordsOutside?: boolean;
   ariaLabel?: string;
+  insets?: Record<string, string>;
+  arrow?: { from: string; to: string } | null;
+  badges?: string[];
 };
 
 const FILES = "abcdefgh";
@@ -39,7 +42,7 @@ export function fenToPieces(fen: string): { square: string; color: "w" | "b"; ty
 
 export default function Board({
   fen, orientation = "white", variant = "hatched",
-  pieceSet = "classic", highlights = [], rings = [], targets = [], selected, lastMove, onSquareClick, className = "", coords = false, coordsOutside = false, ariaLabel,
+  pieceSet = "classic", highlights = [], rings = [], targets = [], selected, lastMove, onSquareClick, className = "", coords = false, coordsOutside = false, ariaLabel, insets, arrow, badges,
 }: BoardProps) {
   const pieces = useMemo(() => fenToPieces(fen), [fen]);
   const map = useMemo(() => new Map(pieces.map((p) => [p.square, p])), [pieces]);
@@ -63,6 +66,9 @@ export default function Board({
           onClick={onSquareClick ? () => onSquareClick(sq) : undefined}
           className={`relative ${onSquareClick ? "cursor-pointer" : ""} ${dark ? (variant === "colored" ? "bg-square-dark" : "hatched") : variant === "colored" ? "bg-square-light" : ""} ${hl.has(sq) ? "bg-mark! bg-none!" : ""} ${rg.has(sq) ? "ring-4 ring-accent ring-inset" : ""} ${selected === sq ? "ring-4 ring-accent ring-inset" : ""}`}
         >
+          {insets?.[sq] && (
+            <span className="pointer-events-none absolute inset-0" style={{ boxShadow: `inset 0 0 0 100px ${insets[sq]}` }} />
+          )}
           {p && (
             <span
               className="pointer-events-none absolute inset-0 [&>svg]:size-full"
@@ -88,9 +94,42 @@ export default function Board({
     <div
       role={coordsOutside ? undefined : "img"}
       aria-label={coordsOutside ? undefined : ariaLabel ?? "Chess board"}
-      className={`grid aspect-square w-full grid-cols-8 grid-rows-8 ${coordsOutside ? "" : "border-2 border-ink"} ${coordsOutside ? "" : className}`}
+      className={`relative grid aspect-square w-full grid-cols-8 grid-rows-8 ${coordsOutside ? "" : "border-2 border-ink"} ${coordsOutside ? "" : className}`}
     >
       {cells}
+      {arrow && (() => {
+        const xy = (sq: string) => {
+          let f = FILES.indexOf(sq[0]);
+          let r = 8 - Number(sq[1]);
+          if (orientation === "black") { f = 7 - f; r = 7 - r; }
+          return [f * 256 + 128, r * 256 + 128];
+        };
+        const [x1, y1] = xy(arrow.from);
+        const [x2, y2] = xy(arrow.to);
+        const len = Math.hypot(x2 - x1, y2 - y1) || 1;
+        const ex = x2 + ((x1 - x2) / len) * 32;
+        const ey = y2 + ((y1 - y2) / len) * 32;
+        return (
+          <svg viewBox="0 0 2048 2048" className="pointer-events-none absolute inset-0 z-20">
+            <defs>
+              <marker id="study-arrowhead" markerWidth="2" markerHeight="2.5" refX="1.25" refY="1.25" orient="auto">
+                <polygon points="0.3 0, 2 1.25, 0.3 2.5" fill="#1a3fd0" />
+              </marker>
+            </defs>
+            <path d={`M${x1},${y1} L${ex},${ey}`} fill="none" opacity="0.65" stroke="#1a3fd0" strokeWidth="51.2" markerEnd="url(#study-arrowhead)" />
+          </svg>
+        );
+      })()}
+      {badges?.map((sq) => {
+        let f = FILES.indexOf(sq[0]);
+        let r = 8 - Number(sq[1]);
+        if (orientation === "black") { f = 7 - f; r = 7 - r; }
+        return (
+          <span key={sq} className="pointer-events-none absolute z-10 w-[5%]" style={{ left: `${f * 12.5 + 9.5}%`, top: `${r * 12.5 - 2}%` }}>
+            <svg viewBox="0 0 24 24" width="100%" height="100%" className="block shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="11.5" fill="#85592f" stroke="#fff" strokeWidth="1"></circle><path d="M12 8.2C10.6 7 8.6 6.7 6.2 6.9v9.2c2.4-.2 4.4.1 5.8 1.3 1.4-1.2 3.4-1.5 5.8-1.3V6.9c-2.4-.2-4.4.1-5.8 1.3zM12 8.2v9" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"></path></svg>
+          </span>
+        );
+      })}
     </div>
   );
   if (!coordsOutside) return grid;
