@@ -7,6 +7,7 @@ import Board from "@/components/Board";
 import { useI18n } from "@/lib/i18n";
 import { FEATURED } from "@/lib/featured";
 import { slugify } from "@/lib/openings";
+import { PLAYER_TABS, type PlayerTabKey } from "@/lib/playerTabs";
 
 const FONT_WEIGHT_CSS =
   'body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}' +
@@ -17,7 +18,6 @@ const FONT_WEIGHT_CSS =
 
 type GameItem = { id: number; white: string; black: string; result: string; date: string; yr: number; event: string; eco: string; opening: string };
 type Fam = { name: string; count: number };
-type PlayerItem = { name: string; games: number; from_yr: number; to_yr: number; elo: number };
 
 const SHOWCASE_FEN = "1k2r3/1p1brpR1/p2p4/2p4p/2P2b1P/1PPB1P2/P1K1qBQ1/7R w - - 0 1";
 const SHOWCASE_GAMES: GameItem[] = Array.from({ length: 13 }, (_, i) => ({
@@ -28,69 +28,6 @@ const SHOWCASE_GAMES: GameItem[] = Array.from({ length: 13 }, (_, i) => ({
   date: "2026.??.??", yr: 2026, event: "World Championship 2026", eco: "", opening: "World Championship",
 }));
 const SHOWCASE_STATUS: ("drawn" | "won" | "lost")[] = [0,1,2,3,4,5,6,7,8,9,10,11,12].map((i) => i === 4 || i === 5 || i === 11 ? "won" : i === 10 ? "lost" : "drawn");
-
-const DISPLAY_PLAYERS: PlayerItem[] = [
-  { name: "Obsidian dev-16.15", games: 102, from_yr: 2025, to_yr: 2026, elo: 3733 },
-  { name: "ice4 6.1.1", games: 157, from_yr: 2025, to_yr: 2026, elo: 3293 },
-  { name: "c4ke 3.0", games: 134, from_yr: 2026, to_yr: 2026, elo: 3250 },
-  { name: "4k.c 9.15.1", games: 154, from_yr: 2026, to_yr: 2026, elo: 3017 },
-  { name: "Magnus Carlsen", games: 6718, from_yr: 2004, to_yr: 2026, elo: 2882 },
-  { name: "Garry Kasparov", games: 1947, from_yr: 1979, to_yr: 2021, elo: 2851 },
-  { name: "Fabiano Caruana", games: 5355, from_yr: 2008, to_yr: 2026, elo: 2844 },
-  { name: "Levon Aronian", games: 5183, from_yr: 2001, to_yr: 2026, elo: 2830 },
-  { name: "Wesley So", games: 4642, from_yr: 2008, to_yr: 2026, elo: 2822 },
-  { name: "Shakhriyar Mamedyarov", games: 4638, from_yr: 2003, to_yr: 2026, elo: 2820 },
-  { name: "Maxime Vachier-Lagrave", games: 5223, from_yr: 2006, to_yr: 2026, elo: 2819 },
-  { name: "Viswanathan Anand", games: 4053, from_yr: 1989, to_yr: 2026, elo: 2817 },
-  { name: "Hikaru Nakamura", games: 8139, from_yr: 2004, to_yr: 2026, elo: 2816 },
-  { name: "Veselin Topalov", games: 2443, from_yr: 1992, to_yr: 2025, elo: 2816 },
-  { name: "Ding Liren", games: 2224, from_yr: 2009, to_yr: 2026, elo: 2816 },
-  { name: "Vladimir Kramnik", games: 3836, from_yr: 1992, to_yr: 2024, elo: 2812 },
-  { name: "Alexander Grischuk", games: 5568, from_yr: 2000, to_yr: 2026, elo: 2810 },
-  { name: "Alireza Firouzja", games: 3868, from_yr: 2016, to_yr: 2026, elo: 2804 },
-  { name: "Arjun Erigaisi", games: 3040, from_yr: 2018, to_yr: 2026, elo: 2801 },
-  { name: "Anish Giri", games: 4189, from_yr: 2009, to_yr: 2026, elo: 2798 },
-  { name: "Ian Nepomniachtchi", games: 4427, from_yr: 2007, to_yr: 2026, elo: 2795 },
-  { name: "Teimour Radjabov", games: 2496, from_yr: 2001, to_yr: 2026, elo: 2793 },
-  { name: "Sergey Karjakin", games: 3265, from_yr: 2002, to_yr: 2026, elo: 2788 },
-  { name: "Alexander Morozevich", games: 2377, from_yr: 1993, to_yr: 2025, elo: 2788 },
-  { name: "Vassily Ivanchuk", games: 5014, from_yr: 1987, to_yr: 2026, elo: 2787 },
-  { name: "Gukesh Dommaraju", games: 1416, from_yr: 2018, to_yr: 2026, elo: 2787 },
-  { name: "Praggnanandhaa Rameshbabu", games: 2151, from_yr: 2017, to_yr: 2026, elo: 2785 },
-  { name: "Bobby Fischer", games: 757, from_yr: 1955, to_yr: 1992, elo: 2785 },
-  { name: "Nodirbek Abdusattorov", games: 2610, from_yr: 2017, to_yr: 2026, elo: 2783 },
-  { name: "Javokhir Sindarov", games: 1050, from_yr: 2018, to_yr: 2026, elo: 2782 },
-  { name: "Anatoly Karpov", games: 3657, from_yr: 1963, to_yr: 2021, elo: 2780 },
-  { name: "Boris Gelfand", games: 4011, from_yr: 1989, to_yr: 2026, elo: 2777 },
-  { name: "Richard Rapport", games: 1993, from_yr: 2010, to_yr: 2026, elo: 2776 },
-  { name: "Vincent Keymer", games: 1900, from_yr: 2018, to_yr: 2026, elo: 2776 },
-  { name: "Peter Svidler", games: 4193, from_yr: 1995, to_yr: 2025, elo: 2769 },
-  { name: "Leinier Dominguez Perez", games: 2750, from_yr: 2002, to_yr: 2026, elo: 2768 },
-  { name: "Pentala Harikrishna", games: 2531, from_yr: 2001, to_yr: 2026, elo: 2766 },
-  { name: "Yu Yangyi", games: 2486, from_yr: 2009, to_yr: 2026, elo: 2765 },
-  { name: "Pavel Eljanov", games: 2437, from_yr: 2002, to_yr: 2026, elo: 2765 },
-  { name: "Ruslan Ponomariov", games: 2554, from_yr: 1998, to_yr: 2026, elo: 2764 },
-  { name: "Gata Kamsky", games: 3993, from_yr: 1990, to_yr: 2025, elo: 2763 },
-  { name: "Peter Leko", games: 2364, from_yr: 1993, to_yr: 2026, elo: 2763 },
-  { name: "Wang Hao", games: 2049, from_yr: 2005, to_yr: 2026, elo: 2763 },
-  { name: "Wei Yi", games: 1855, from_yr: 2013, to_yr: 2026, elo: 2763 },
-  { name: "Michael Adams", games: 3303, from_yr: 1989, to_yr: 2026, elo: 2761 },
-  { name: "Vladislav Artemiev", games: 2727, from_yr: 2012, to_yr: 2026, elo: 2761 },
-  { name: "Vugar Gashimov", games: 683, from_yr: 2000, to_yr: 2012, elo: 2761 },
-  { name: "Jan-Krzysztof Duda", games: 3749, from_yr: 2013, to_yr: 2026, elo: 2760 },
-  { name: "Dmitry Jakovenko", games: 1680, from_yr: 2002, to_yr: 2021, elo: 2760 },
-  { name: "Evgeny Tomashevsky", games: 1769, from_yr: 2005, to_yr: 2026, elo: 2758 },
-  { name: "Wang Yue", games: 1577, from_yr: 2004, to_yr: 2026, elo: 2756 },
-  { name: "Li Chao", games: 1123, from_yr: 2007, to_yr: 2026, elo: 2756 },
-  { name: "Alexei Shirov", games: 4198, from_yr: 1990, to_yr: 2026, elo: 2751 },
-  { name: "David Navara", games: 3361, from_yr: 2003, to_yr: 2026, elo: 2751 },
-  { name: "Sergei Movsesian", games: 2767, from_yr: 1996, to_yr: 2025, elo: 2751 },
-  { name: "Nikita Vitiugov", games: 1972, from_yr: 2006, to_yr: 2026, elo: 2751 },
-  { name: "Radoslaw Wojtaszek", games: 2425, from_yr: 2005, to_yr: 2026, elo: 2750 },
-  { name: "Etienne Bacrot", games: 3513, from_yr: 1997, to_yr: 2026, elo: 2749 },
-  { name: "Aravindh Chithambaram", games: 1189, from_yr: 2014, to_yr: 2026, elo: 2749 },
-  { name: "Vidit Gujrathi", games: 2091, from_yr: 2010, to_yr: 2026, elo: 2747 },
-];
 
 const DISPLAY_FAMS: Fam[] = [
   { name: "Sicilian Defense", count: 71308 },
@@ -778,8 +715,8 @@ export default function GamesClient({ initial }: { initial: Record<string, strin
   const [player, setPlayer] = useState(initial.player || "");
   const [opponent, setOpponent] = useState(initial.opponent || "");
   const [opening, setOpening] = useState(initial.opening || "");
-  const [side, setSide] = useState(initial.side || "");
-  const [result, setResult] = useState(initial.result || "");
+  const [side, setSide] = useState(initial.side && initial.side !== "any" ? initial.side : "any");
+  const [result, setResult] = useState(initial.result && initial.result !== "any" ? initial.result : "any");
   const [from, setFrom] = useState(initial.from || "");
   const [to, setTo] = useState(initial.to || "");
   const [strong, setStrong] = useState(Boolean(initial.strong));
@@ -787,7 +724,7 @@ export default function GamesClient({ initial }: { initial: Record<string, strin
   const [data, setData] = useState<{ total: number; games: GameItem[] } | null>(null);
   const [loading, setLoading] = useState(false);
   const [fams, setFams] = useState<Fam[]>([]);
-  const [players, setPlayers] = useState<PlayerItem[]>([]);
+  const [playerTab, setPlayerTab] = useState<PlayerTabKey>("all");
   const [stats, setStats] = useState<{ games: number; minYear: number; maxYear: number; titleMatches: { n: number }; candidates: { n: number }; eliteEvents: { n: number } } | null>(null);
   const [showGames, setShowGames] = useState<GameItem[]>([]);
   const [worldEvents, setWorldEvents] = useState<{ name: string; games: number; from_yr: number; to_yr: number }[]>([]);
@@ -837,7 +774,6 @@ export default function GamesClient({ initial }: { initial: Record<string, strin
   useEffect(() => {
     if (hasQuery) return;
     fetch("/api/openings?limit=60").then((r) => r.json()).then((d) => setFams((d.openings || []).slice(0, 24))).catch(() => {});
-    fetch("/api/players?limit=60").then((r) => r.json()).then((d) => setPlayers(d.players || [])).catch(() => {});
   }, [hasQuery]);
 
   useEffect(() => {
@@ -854,30 +790,27 @@ export default function GamesClient({ initial }: { initial: Record<string, strin
   const submit = (e?: React.FormEvent) => {
     e?.preventDefault();
     const sp = new URLSearchParams();
-    if (player.trim()) sp.set("player", player.trim());
-    if (opponent.trim()) sp.set("opponent", opponent.trim());
-    if (opening.trim()) sp.set("opening", opening.trim());
-    if (side) sp.set("side", side);
-    if (result) sp.set("result", result);
-    if (from.trim()) sp.set("from", from.trim());
-    if (to.trim()) sp.set("to", to.trim());
-    if (strong) sp.set("strong", "1");
-    router.push(`/games${sp.toString() ? `?${sp.toString()}` : ""}`);
+    sp.set("player", player.trim());
+    sp.set("opponent", opponent.trim());
+    sp.set("opening", opening.trim());
+    sp.set("side", side || "any");
+    sp.set("result", result || "any");
+    sp.set("from", from.trim());
+    sp.set("to", to.trim());
+    if (strong) sp.set("elite", "1");
+    router.push(`/games/search?${sp.toString()}`);
   };
 
   const goPage = (p: number) => {
     setPage(p);
     const sp = new URLSearchParams();
-    for (const k of ["player", "opponent", "opening", "side", "result", "from", "to", "event", "q"]) if (initial[k]) sp.set(k, initial[k]);
-    if (initial.strong) sp.set("strong", "1");
+    for (const k of ["player", "opponent", "opening", "side", "result", "from", "to", "event", "q"]) sp.set(k, initial[k] || (k === "side" || k === "result" ? "any" : ""));
+    if (initial.strong) sp.set("elite", "1");
     sp.set("page", String(p));
-    router.push(`/games?${sp.toString()}`);
+    router.push(`/games/search?${sp.toString()}`);
   };
 
-  const displayPlayers = useMemo(
-    () => [...DISPLAY_PLAYERS, ...players.filter((p) => !DISPLAY_PLAYERS.some((d) => d.name === p.name))].slice(0, 60),
-    [players],
-  );
+  const activePlayerTab = PLAYER_TABS.find((t) => t.key === playerTab) ?? PLAYER_TABS[0];
   const displayFams = useMemo(
     () => [...DISPLAY_FAMS, ...fams.filter((f) => !DISPLAY_FAMS.some((d) => d.name === f.name))].slice(0, 24),
     [fams],
@@ -965,11 +898,11 @@ export default function GamesClient({ initial }: { initial: Record<string, strin
           <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-4 lg:max-w-4xl lg:grid-cols-[1fr_1fr_6rem_6rem_auto]">
             <label className="grid gap-1 text-sm">{t("games.side")}
               <select className="field" name="side" value={side} onChange={(e) => setSide(e.target.value)}>
-                <option value="">{t("games.any")}</option><option value="white">{t("games.white")}</option><option value="black">{t("games.black")}</option>
+                <option value="any">{t("games.either")}</option><option value="white">{t("games.white")}</option><option value="black">{t("games.black")}</option>
               </select></label>
             <label className="grid gap-1 text-sm">{t("games.result")}
               <select className="field" name="result" value={result} onChange={(e) => setResult(e.target.value)}>
-                <option value="">{t("games.any")}</option><option value="win">{t("games.won")}</option><option value="loss">{t("games.lost")}</option><option value="draw">{t("games.drew")}</option>
+                <option value="any">{t("games.any")}</option><option value="won">{t("games.won")}</option><option value="lost">{t("games.lost")}</option><option value="drawn">{t("games.drew")}</option>
               </select></label>
             <label className="grid gap-1 text-sm">{t("games.from")}<input className="field" inputMode="numeric" pattern="\d{4}" title={zh ? "年份，例如 1985" : "A year, like 1985"} name="from" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
             <label className="grid gap-1 text-sm">{t("games.to")}<input className="field" inputMode="numeric" pattern="\d{4}" title={zh ? "年份，例如 2026" : "A year, like 2026"} name="to" value={to} onChange={(e) => setTo(e.target.value)} /></label>
@@ -1121,24 +1054,34 @@ export default function GamesClient({ initial }: { initial: Record<string, strin
               <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
                 <h2 id="players" className="text-3xl font-semibold">{zh ? "超级特级大师" : "Super grandmasters"}</h2>
                 <div className="flex flex-wrap gap-1">
-                  <button type="button" className="flex min-h-10 items-center rounded-md px-3 text-sm bg-tint font-semibold text-accent">{zh ? "全部时期" : "All time"}</button>
-                  <button type="button" className="flex min-h-10 items-center rounded-md px-3 text-sm text-muted hover:text-ink">{zh ? "现役" : "Playing now"}</button>
-                  <button type="button" className="flex min-h-10 items-center rounded-md px-3 text-sm text-muted hover:text-ink">{zh ? "传奇" : "Legends"}</button>
-                  <button type="button" className="flex min-h-10 items-center rounded-md px-3 text-sm text-muted hover:text-ink">{zh ? "等级分之前" : "Before ratings"}</button>
-                  <button type="button" className="flex min-h-10 items-center rounded-md px-3 text-sm text-muted hover:text-ink">{zh ? "世界冠军" : "World champions"}</button>
+                  {PLAYER_TABS.map((tab) => (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      aria-pressed={playerTab === tab.key}
+                      onClick={() => setPlayerTab(tab.key)}
+                      className={
+                        playerTab === tab.key
+                          ? "flex min-h-10 items-center rounded-md px-3 text-sm bg-tint font-semibold text-accent"
+                          : "flex min-h-10 items-center rounded-md px-3 text-sm text-muted hover:text-ink"
+                      }
+                    >
+                      {zh ? tab.labelZh : tab.label}
+                    </button>
+                  ))}
                 </div>
               </div>
-              <p className="mt-1 text-sm text-muted">{zh ? "按最高古典等级分排序" : "Ordered by highest classical rating"}</p>
+              <p className="mt-1 text-sm text-muted">{zh ? activePlayerTab.descZh : activePlayerTab.desc}</p>
               <ol className="mt-3 gap-x-8 sm:columns-2 2xl:columns-3">
-                {displayPlayers.map((pl, i) => (
-                  <li key={pl.name} className="break-inside-avoid border-b border-line">
+                {activePlayerTab.rows.map((pl, i) => (
+                  <li key={`${pl.name}-${i}`} className="break-inside-avoid border-b border-line">
                     <Link href={`/games/search?player=${encodeURIComponent(pl.name).replace(/%20/g, "+")}`} className="grid grid-cols-[2rem_1fr_auto] items-center gap-2 py-2 hover:bg-tint">
                       <span className="text-right text-sm text-muted tabular-nums">{i + 1}</span>
                       <span>
                         <span className="font-medium">{pl.name}</span>
-                        <span className="block text-sm text-muted tabular-nums">{pl.from_yr} {zh ? "至" : "to"} {pl.to_yr}, {pl.games.toLocaleString()} {zh ? "局" : "games"}</span>
+                        <span className="block text-sm text-muted tabular-nums">{pl.from} {zh ? "至" : "to"} {pl.to}, {pl.games.toLocaleString("en-US")} {zh ? "局" : "games"}</span>
                       </span>
-                      <span className="pr-2 text-lg font-semibold tabular-nums">{pl.elo}</span>
+                      {pl.elo > 0 && <span className="pr-2 text-lg font-semibold tabular-nums">{pl.elo}</span>}
                     </Link>
                   </li>
                 ))}

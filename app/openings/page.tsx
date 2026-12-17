@@ -72,7 +72,7 @@ export default function OpeningsPage() {
           <h1 className="text-5xl font-semibold sm:text-6xl">{t("openings.title")}</h1>
           <p className="mt-2 max-w-prose text-lg text-muted">{t("openings.subtitle")}</p>
         </div>
-        <form className="flex w-full items-end gap-2 sm:w-96" onSubmit={openSearch}>
+        <form className="flex w-full items-end gap-2 sm:w-96" action="/openings/line" method="get" onSubmit={openSearch}>
           <div className="min-w-0 flex-1">
             <label className="mb-1 block text-sm" htmlFor="opening-name">{t("openings.find")}</label>
             <input id="opening-name" name="name" role="combobox" aria-autocomplete="list" className="field" value={q} onChange={(e) => setQ(e.target.value)} />

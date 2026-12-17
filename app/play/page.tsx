@@ -225,10 +225,22 @@ export default function PlayPage() {
               <legend className="font-semibold">{t("play.colour")}</legend>
               <div className="mt-2 flex flex-wrap gap-2">
                 {(["white", "black", "random"] as const).map((c) => (
-                  <button key={c} type="button" onClick={() => setColour(c)}
-                    className={`flex min-h-12 flex-1 cursor-pointer items-center justify-center rounded-lg border px-4 transition-colors ${colour === c ? "border-accent bg-accent font-semibold text-on-accent" : "border-line bg-surface hover:border-muted"}`}>
+                  <label
+                    key={c}
+                    className={`flex min-h-12 flex-1 cursor-pointer items-center justify-center rounded-lg border px-4 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent ${
+                      colour === c ? "border-accent bg-accent font-semibold text-on-accent" : "border-line bg-surface hover:border-muted"
+                    }`}
+                  >
+                    <input
+                      className="sr-only"
+                      type="radio"
+                      name="side"
+                      value={c === "white" ? "w" : c === "black" ? "b" : "random"}
+                      checked={colour === c}
+                      onChange={() => setColour(c)}
+                    />
                     {t(`play.${c}`)}
-                  </button>
+                  </label>
                 ))}
               </div>
             </fieldset>
@@ -237,17 +249,29 @@ export default function PlayPage() {
               <legend className="font-semibold">{t("play.strength")}</legend>
               <div className="mt-2 flex flex-wrap gap-2">
                 {(["hard", "extra"] as const).map((s) => (
-                  <button key={s} type="button" onClick={() => setStrength(s)}
-                    className={`flex min-h-12 flex-1 cursor-pointer items-center justify-center rounded-lg border px-4 transition-colors ${strength === s ? "border-accent bg-accent font-semibold text-on-accent" : "border-line bg-surface hover:border-muted"}`}>
+                  <label
+                    key={s}
+                    className={`flex min-h-12 flex-1 cursor-pointer items-center justify-center rounded-lg border px-4 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent ${
+                      strength === s ? "border-accent bg-accent font-semibold text-on-accent" : "border-line bg-surface hover:border-muted"
+                    }`}
+                  >
+                    <input
+                      className="sr-only"
+                      type="radio"
+                      name="level"
+                      value={s === "hard" ? "hard" : "full"}
+                      checked={strength === s}
+                      onChange={() => setStrength(s)}
+                    />
                     {s === "hard" ? t("play.hard") : t("play.extraHard")}
-                  </button>
+                  </label>
                 ))}
               </div>
             </fieldset>
 
             <label className="mt-6 flex min-h-11 items-center gap-3">
-              <input type="checkbox" checked={ask} onChange={(e) => setAsk(e.target.checked)} className="size-5 accent-[var(--accent)]" />
-              <span>{t("play.ask")}</span>
+              <input type="checkbox" checked={ask} onChange={(e) => setAsk(e.target.checked)} className="size-5 accent-accent" />
+              {t("play.ask")}
             </label>
 
             <button type="button" className="button-primary mt-6 h-12 w-full text-lg" onClick={start}>{t("play.start")}</button>

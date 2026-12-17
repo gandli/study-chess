@@ -24,7 +24,7 @@ export function cleanName(n: string) {
 export type GameQuery = {
   player?: string; opponent?: string; opening?: string; side?: string; result?: string;
   from?: string; to?: string; event?: string; kind?: string; q?: string; strong?: string;
-  page?: number; per?: number;
+  page?: number; per?: number; sort?: string; withMoves?: boolean;
 };
 
 export function queryGames(opts: GameQuery) {
@@ -80,13 +80,14 @@ export function queryGames(opts: GameQuery) {
     where.push("black LIKE ?");
     params.push(p ? `%${p.split(/\s+/).pop()}%` : "%");
   }
+  if (opts.result === "drawn") where.push("result = '1/2-1/2'");
   if (opts.result === "white") where.push("result = '1-0'");
   else if (opts.result === "black") where.push("result = '0-1'");
   else if (opts.result === "draw") where.push("result = '1/2-1/2'");
-  else if (opts.result === "win") {
+  else if (opts.result === "win" || opts.result === "won") {
     where.push("((white LIKE ? AND result = '1-0') OR (black LIKE ? AND result = '0-1'))");
     params.push(p ? `%${p}%` : "%", p ? `%${p}%` : "%");
-  } else if (opts.result === "loss") {
+  } else if (opts.result === "loss" || opts.result === "lost") {
     where.push("((white LIKE ? AND result = '0-1') OR (black LIKE ? AND result = '1-0'))");
     params.push(p ? `%${p}%` : "%", p ? `%${p}%` : "%");
   }
@@ -106,13 +107,70 @@ export function queryGames(opts: GameQuery) {
   const total = (db.prepare(`SELECT count(*) AS n FROM games ${clause}`).get(...params) as { n: number }).n;
   const per = Math.min(Math.max(opts.per || 20, 1), 100);
   const page = Math.max(opts.page || 1, 1);
+  const cols = `id,event,site,date,yr,round,white,black,result,whiteelo,blackelo,eco,opening,family,kind${opts.withMoves ? ",moves" : ""}`;
+  const order = opts.sort === "oldest"
+    ? "yr ASC, id ASC"
+    : opts.sort === "shortest"
+      ? "length(moves) ASC, yr DESC, id ASC"
+      : opts.sort === "newest"
+        ? "yr DESC, id ASC"
+        : "(whiteelo + blackelo) DESC, yr DESC, id ASC";
   const rows = db
-    .prepare(`SELECT id,event,site,date,yr,round,white,black,result,whiteelo,blackelo,eco,opening,family,kind FROM games ${clause} ORDER BY yr DESC, id ASC LIMIT ? OFFSET ?`)
+    .prepare(`SELECT ${cols} FROM games ${clause} ORDER BY ${order} LIMIT ? OFFSET ?`)
     .all(...params, per, (page - 1) * per) as unknown as Omit<GameRow, "moves">[];
   return {
     total, page, per,
     games: rows.map((g) => ({ ...g, white: cleanName(g.white), black: cleanName(g.black) })),
   };
+}
+
+export function playerSummary(player: string, opts: GameQuery = {}) {
+  const db = getDb();
+  const p = player.trim();
+  const pats = (() => {
+    const parts = p.split(/\s+/).filter(Boolean);
+    const out = [`%${p}%`];
+    if (parts.length > 1) {
+      const last = parts[parts.length - 1];
+      const first = parts[0];
+      out.push(`%${last},${first[0]}%`, `%${first[0]} ${last}%`, `%${last}%`);
+    }
+    return Array.from(new Set(out));
+  })();
+  const wp = pats.map(() => "white LIKE ?").join(" OR ");
+  const bp = pats.map(() => "black LIKE ?").join(" OR ");
+  const where: string[] = [`((${pats.map(() => "white LIKE ? OR black LIKE ?").join(") OR (")}))`];
+  const params: string[] = [];
+  for (const pat of pats) params.push(pat, pat);
+  const o = (opts.opponent || "").trim();
+  if (o) {
+    const oparts = o.split(/\s+/).filter(Boolean);
+    const opats = [`%${o}%`];
+    if (oparts.length > 1) opats.push(`%${oparts[oparts.length - 1]}%`);
+    where.push(`(${opats.map(() => "white LIKE ? OR black LIKE ?").join(" OR ")})`);
+    for (const pat of opats) params.push(pat, pat);
+  }
+  const opening = (opts.opening || "").trim();
+  if (opening) { where.push("(opening LIKE ? OR family LIKE ?)"); params.push(`%${opening}%`, `%${opening}%`); }
+  if (opts.side === "white") where.push(`(${wp})`);
+  else if (opts.side === "black") where.push(`(${bp})`);
+  const from = parseInt(opts.from || "", 10); if (from) { where.push("yr >= ?"); params.push(String(from)); }
+  const to = parseInt(opts.to || "", 10); if (to) { where.push("yr <= ?"); params.push(String(to)); }
+  if (opts.strong === "1") where.push("(whiteelo >= 2600 AND blackelo >= 2600)");
+  const selectParams = [
+    ...pats, ...pats,
+    ...pats, ...pats,
+    ...pats, ...pats,
+  ];
+  const row = db.prepare(
+    `SELECT count(*) AS n,
+      sum(CASE WHEN ((${wp}) AND result='1-0') OR ((${bp}) AND result='0-1') THEN 1 ELSE 0 END) AS won,
+      sum(CASE WHEN result='1/2-1/2' THEN 1 ELSE 0 END) AS drawn,
+      sum(CASE WHEN ((${wp}) AND result='0-1') OR ((${bp}) AND result='1-0') THEN 1 ELSE 0 END) AS lost,
+      max(CASE WHEN (${wp}) THEN whiteelo WHEN (${bp}) THEN blackelo ELSE 0 END) AS peak
+     FROM games WHERE ${where.join(" AND ")}`
+  ).get(...selectParams, ...params) as { n: number; won: number; drawn: number; lost: number; peak: number };
+  return { total: row.n || 0, won: row.won || 0, drawn: row.drawn || 0, lost: row.lost || 0, peak: row.peak || 0 };
 }
 
 export function getGame(id: number): GameRow | null {

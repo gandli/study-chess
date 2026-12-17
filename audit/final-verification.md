@@ -19,10 +19,10 @@
 
 | 页面 | 视口 | 原始差异 |
 |---|---|---|
-| home | 1440 视口 / 全页 | 0.00% / 0.02% |
-| home | 390 视口 / 全页 | 0.00% / 0.05% |
-| games | 1440 视口 / 全页 | 0.06% / 0.09% |
-| games | 390 视口 / 全页 | 0.03% / 0.07% |
+| home | 1440 视口 / 全页 | 0.00% / 0.00% |
+| home | 390 视口 / 全页 | 0.00% / 0.01% |
+| games | 1440 视口 / 全页 | 0.06% / 0.05% |
+| games | 390 视口 / 全页 | 0.03% / 0.16% |
 | openings | 1440 视口 / 全页 | 0.07% / 0.20% |
 | openings | 390 视口 / 全页 | 0.00% / 0.09% |
 | play | 1440 视口 / 全页 | 0.00% / 0.00% |
@@ -55,3 +55,15 @@
 ## 5. 冒烟检查
 
 `/`, `/games`, `/games/search?player=Magnus+Carlsen`, `/game/194136`, `/game/1000001`, `/openings`, `/openings/sicilian-defense`, `/play`, `/api/stats`, `/api/game/460460` 均返回 200；中文切换正常；Tailscale 预览可访问。
+
+
+## 6. 重新提取与交互精修（2026-12-17）
+
+- 重新提取原站 5 条公开路由到 `docs/research/`（`PAGE_TOPOLOGY.md`、`BEHAVIORS.md`、`DESIGN_TOKENS.md`、`components/*.spec.md`、`GAME.md`）与 `docs/design-references/` 截图。
+- 新增/修正交互：
+  - `/games`「Super grandmasters」5 个可切换标签（全部时期/现役/传奇/等级分之前/世界冠军），每标签 60/60/60/60/18 行。
+  - `/games` 搜索表单按原站序列化到 `/games/search?player=…&opponent=&opening=&side=any&result=any&from=&to=…`；筛选标签/选项改为 Player's colour / Player's result（Either/Any/Won/Lost/Drew）。
+  - `/games/search` 完整结果页：40 行/页、棋手统计（won/drawn/lost/peak rating）、排序标签（Strongest players/Newest/Oldest/Shortest）、结果行比分/等级分/开局/赛事/年份/步数与分页。
+  - `/openings` 表单 GET 到 `/openings/line`；`?name=` 命中时客户端跳转 `/openings/<slug>`，未命中显示原站同款提示。
+  - `/play` 设置页改用原站语义的 radio 控件（side=w/b/random、level=hard/full）与 `has-focus-visible` 样式。
+- 复测：`node scripts/visual-regression.mjs` → **26/26 checks within threshold**，全部同尺寸，最高原始像素差 0.20%。

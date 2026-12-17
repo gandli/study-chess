@@ -1,21 +1,46 @@
 "use client";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import Board from "@/components/Board";
-import { fenAfter } from "@/lib/openings";
+import { OPENING_LINES, fenAfter, slugify } from "@/lib/openings";
 
 type Lesson = { name: string; games: number; line: { san: string; color: string; why: string }[] };
 function Inner() {
   const sp = useSearchParams();
   const moves = sp.get("moves") || "";
   const name = sp.get("name") || "";
+  const router = useRouter();
+  const q = name.trim();
+  const nameMatch = !moves && q
+    ? OPENING_LINES.find((o) => o.name.toLowerCase().includes(q.toLowerCase()) || o.slug.includes(slugify(q)) || (o.zh || "").includes(q))
+    : undefined;
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [ply, setPly] = useState(0);
   useEffect(() => {
-    const q = moves ? `moves=${encodeURIComponent(moves)}` : `name=${encodeURIComponent(name || "sicilian defense")}`;
-    fetch(`/api/openings/line?${q}`).then((r) => r.json()).then((d) => setLesson(d.lesson || null)).catch(() => setLesson(null));
-  }, [moves, name]);
+    if (nameMatch) { router.replace(`/openings/${nameMatch.slug}`); return; }
+    if (!moves && q) { setLesson(null); return; }
+    const qs = moves ? `moves=${encodeURIComponent(moves)}` : `name=${encodeURIComponent(name || "sicilian defense")}`;
+    fetch(`/api/openings/line?${qs}`).then((r) => r.json()).then((d) => setLesson(d.lesson || null)).catch(() => setLesson(null));
+  }, [moves, name, q, nameMatch, router]);
+  if (!moves && q && !nameMatch) {
+    return (
+      <main id="main" className="mx-auto max-w-[1440px] px-4 pt-6 pb-16 sm:px-6">
+        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
+          <h1 className="text-5xl font-semibold sm:text-6xl">Openings</h1>
+          <form className="flex w-full items-end gap-2 sm:w-96" action="/openings/line" method="get">
+            <div className="min-w-0 flex-1">
+              <label className="mb-1 block text-sm" htmlFor="opening-name">Find an opening or variation</label>
+              <input id="opening-name" name="name" role="combobox" aria-autocomplete="list" className="field" defaultValue={name} />
+            </div>
+            <button type="submit" className="button">Open</button>
+          </form>
+        </div>
+        <p className="mt-10 text-muted">No opening is called &quot;{name}&quot;. Try its main name, like Sicilian, London or Caro-Kann.</p>
+        <Link className="mt-4 inline-flex min-h-10 items-center text-accent underline underline-offset-4" href="/openings">Choose another opening</Link>
+      </main>
+    );
+  }
   const sans = lesson ? lesson.line.map((l) => l.san) : [];
   const info = lesson ? fenAfter(sans.slice(0, ply)) : null;
   return (
