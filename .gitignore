@@ -1,0 +1,9 @@
+node_modules/
+.next/
+out/
+data/
+.playwright-cli/
+.ruff_cache/
+*.tsbuildinfo
+.env*
+.DS_Store
